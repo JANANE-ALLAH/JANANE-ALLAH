@@ -195,7 +195,8 @@ def bouton(typ, libelle, message, url):
 # Supports propres au Cycle GE : le cours reste celui de la GM, seuls les TD et TP changent (contexte
 # energetique). Fichiers dans le sous-dossier GE/ de chaque chapitre, meme convention (3_ TD, 4_ TP,
 # « corrige » = corrige). Mise a jour du 25 nov. 2026 : jusqu'au chapitre 3 (TD01 a TD03, TP1, TP2) ;
-# 2 dec. 2026 : chapitre 4 (TD04 GE, TP3 GE « boucle de chauffage » et son corrige MATLAB).
+# 2 dec. 2026 : chapitre 4 (TD04 GE, TP3 GE « boucle de chauffage » et son corrige MATLAB),
+# puis chapitre 5 (TD05 GE : classification des EDP, scenarios energetiques, Hadamard).
 GE = "GE"
 MAJ_GE = u"2 déc. 2026"   # date de la derniere mise a jour des supports GE
 # Videos GE sur Drive : cle = chapitre, valeur = liste de (TP, url[, description]).
