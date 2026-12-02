@@ -640,6 +640,8 @@ JEUX_GE = {
    ("jeu-3", "La chasse au ω*", "SOR, formule de Young, courbe asymétrique"),
    ("jeu-4", "Incrément ou erreur ?", "Le critère d'arrêt et le facteur ρ/(1 − ρ)"),
    ("jeu-5", "Détective du code", "Avertissements, ω périmé, étuve à l'envers"),
+   # 2 dec. 2026, demande de l'enseignant : l'effet du maillage sur omega
+   ("jeu-6", "ω* et le maillage", "ω* monte vers 2 quand h diminue, vallée étroite"),
   ])],
  # TP3 GE (2 dec. 2026) : memes nombres que le TP3 GM ; jeu 3 avec la perte de charge et la puissance de la pompe
  "04": [("TP3", "https://janane-allah.github.io/jeux/tp3-ge/", "la boucle de chauffage (méthode de Newton)", [
