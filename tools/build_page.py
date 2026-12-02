@@ -206,6 +206,8 @@ VIDEOS_GE = {
  "02": [("TP1", "https://drive.google.com/file/d/1QIeu_jGI170irAdK-mF8Z9z8fKToSlZc/view", "correction")],
  # TP2 GE (25 nov. 2026) : Jacobi, Gauss-Seidel, SOR ; acces restreint verifie (401 anonyme, pas de telechargement)
  "03": [("TP2", "https://drive.google.com/file/d/1pxjMcqifEjZVbGEjYPjbjyaYpnnEdPBp/view", "programmation")],
+ # TP3 GE (2 dec. 2026) : Newton sur la boucle de chauffage ; acces restreint verifie (401 anonyme)
+ "04": [("TP3", "https://drive.google.com/file/d/1HmHVdk-J-eXHMI953jD8V_HByD0iJ7lu/view", "programmation")],
 }
 
 
