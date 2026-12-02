@@ -639,6 +639,14 @@ JEUX_GE = {
    ("jeu-4", "Incrément ou erreur ?", "Le critère d'arrêt et le facteur ρ/(1 − ρ)"),
    ("jeu-5", "Détective du code", "Avertissements, ω périmé, étuve à l'envers"),
   ])],
+ # TP3 GE (2 dec. 2026) : memes nombres que le TP3 GM ; jeu 3 avec la perte de charge et la puissance de la pompe
+ "04": [("TP3", "https://janane-allah.github.io/jeux/tp3-ge/", "la boucle de chauffage (méthode de Newton)", [
+   ("jeu-1", "Newton dans le plan des débits", "Convergence quadratique, deux racines, bassins"),
+   ("jeu-2", "Newton contre le gradient", "5 itérations contre 295 923"),
+   ("jeu-3", "Trois branches", "Débits en 1/√R, puissance de la pompe"),
+   ("jeu-4", "La jacobienne à la main", "Dériver, vérifier par différences finies"),
+   ("jeu-5", "Détective du code", "Signe, départ singulier, paramètre capturé"),
+  ])],
 }
 APPLI_GE = dict(PROGRAMME_GE)
 DERNIER_GE = CHAPITRES_GE[-1] if CHAPITRES_GE else None
@@ -797,7 +805,7 @@ le contexte de ses TD et TP est celui de la LST GM : en GE, utilisez les énonc�
 
 valeurs_ge = {
     "intitule_ge": INTITULE_GE, "ch0": ch0, "poly_bouton": poly_bouton_ge, "nb_ch": str(len(CH)), "nb_pages": str(NB_PAGES),
-    "nb_videos": str(NB_VIDEOS_GE), "nb_td": str(NB_TD_GE), "nb_tp": str(NB_TP_GE), "nb_jeux": str(NB_JEUX_GE), "tp_jeux": " et ".join(j[0] for n in sorted(JEUX_GE) for j in JEUX_GE[n]) + " GE",
+    "nb_videos": str(NB_VIDEOS_GE), "nb_td": str(NB_TD_GE), "nb_tp": str(NB_TP_GE), "nb_jeux": str(NB_JEUX_GE), "tp_jeux": (lambda L: ", ".join(L[:-1]) + " et " + L[-1] if len(L) > 1 else "".join(L))([j[0] for n in sorted(JEUX_GE) for j in JEUX_GE[n]]) + " GE",
     "dernier": str(int(DERNIER_GE)) if DERNIER_GE else "0", "maj": MAJ_GE, "apprendre": apprendre,
     "programme": "\n".join(programme_ge), "jeux": section_jeux(JEUX_GE, "-ge"),
 }

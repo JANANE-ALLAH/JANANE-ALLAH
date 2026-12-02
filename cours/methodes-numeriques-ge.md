@@ -20,7 +20,7 @@ par différences finies (conduction, convection), **équations différentielles 
 <td align="center" width="20%"><b>📚 12 modules</b><br><sub>144 pages de cours</sub></td>
 <td align="center" width="20%"><b>🎥 14 vidéos</b><br><sub>cours et TP GE</sub></td>
 <td align="center" width="20%"><b>⚡ 5 TD · 3 TP GE</b><br><sub>jusqu'au chapitre 5</sub></td>
-<td align="center" width="20%"><b>🎮 10 jeux</b><br><sub>TP1 et TP2 GE</sub></td>
+<td align="center" width="20%"><b>🎮 15 jeux</b><br><sub>TP1, TP2 et TP3 GE</sub></td>
 <td align="center" width="20%"><b>⏱️ 48 h</b><br><sub>5 TP MATLAB</sub></td>
 </tr>
 </table>
@@ -129,6 +129,7 @@ Résoudre F(x) = 0 quand la physique cesse d'être linéaire : pertes de charge 
 [![⚡ TD GE énoncé](https://img.shields.io/badge/%E2%9A%A1%20TD%20GE-%C3%A9nonc%C3%A9-6A4C93?style=for-the-badge)](methodes-numeriques/Chapitre_04_Systemes_non_lineaires/GE/3_TD04_GE_enonce.pdf)
 [![⚡ TP3 GE énoncé](https://img.shields.io/badge/%E2%9A%A1%20TP3%20GE-%C3%A9nonc%C3%A9-C1121F?style=for-the-badge)](methodes-numeriques/Chapitre_04_Systemes_non_lineaires/GE/4_TP3_GE_enonce.pdf)
 [![✅ TP3 GE corrigé MATLAB](https://img.shields.io/badge/%E2%9C%85%20TP3%20GE-corrig%C3%A9%20MATLAB-2E7D32?style=for-the-badge)](methodes-numeriques/Chapitre_04_Systemes_non_lineaires/GE/4_TP3_GE_corrige_scripts_MATLAB.zip)
+[![🎮 Jeux TP3 GE · 5 jeux](https://img.shields.io/badge/%F0%9F%8E%AE%20Jeux-TP3%20GE%20%C2%B7%205%20jeux-FFB300?style=for-the-badge)](https://janane-allah.github.io/jeux/tp3-ge/)
 
 ### 🌡️ Partie II — EDP et différences finies
 
@@ -235,6 +236,21 @@ en direct par le code MATLAB du TP, porté ligne pour ligne en JavaScript : ce s
 <tr>
 <td width="33%" valign="top" align="center"><a href="https://janane-allah.github.io/jeux/tp2-ge/#jeu-4"><img src="methodes-numeriques/images/jeux-tp2-ge/jeu-4.jpg" width="100%" alt="Jeu 4 : Incrément ou erreur ?"></a><br/><b>4 · Incrément ou erreur ?</b><br/><sub>Le critère d'arrêt et le facteur ρ/(1 − ρ)</sub><br/><a href="https://janane-allah.github.io/jeux/tp2-ge/#jeu-4"><img src="https://img.shields.io/badge/%E2%96%B6%20Jouer-FFB300?style=for-the-badge" alt="Jouer"></a></td>
 <td width="33%" valign="top" align="center"><a href="https://janane-allah.github.io/jeux/tp2-ge/#jeu-5"><img src="methodes-numeriques/images/jeux-tp2-ge/jeu-5.jpg" width="100%" alt="Jeu 5 : Détective du code"></a><br/><b>5 · Détective du code</b><br/><sub>Avertissements, ω périmé, étuve à l'envers</sub><br/><a href="https://janane-allah.github.io/jeux/tp2-ge/#jeu-5"><img src="https://img.shields.io/badge/%E2%96%B6%20Jouer-FFB300?style=for-the-badge" alt="Jouer"></a></td>
+<td width="33%" valign="top">🏆 <b>Comment jouer</b><br/><br/>💻📱 Sur ordinateur ou sur téléphone, sans installation ni compte.<br/><br/>⭐ Jusqu'à 3 étoiles par jeu ; la progression reste dans votre navigateur.<br/><br/>💡 Jouez <b>après</b> avoir lu l'énoncé et <b>avant</b> d'écrire votre code MATLAB.</td>
+</tr>
+</table>
+
+### TP3 GE · Module 04 — la boucle de chauffage (méthode de Newton)
+
+<table>
+<tr>
+<td width="33%" valign="top" align="center"><a href="https://janane-allah.github.io/jeux/tp3-ge/#jeu-1"><img src="methodes-numeriques/images/jeux-tp3-ge/jeu-1.jpg" width="100%" alt="Jeu 1 : Newton dans le plan des débits"></a><br/><b>1 · Newton dans le plan des débits</b><br/><sub>Convergence quadratique, deux racines, bassins</sub><br/><a href="https://janane-allah.github.io/jeux/tp3-ge/#jeu-1"><img src="https://img.shields.io/badge/%E2%96%B6%20Jouer-FFB300?style=for-the-badge" alt="Jouer"></a></td>
+<td width="33%" valign="top" align="center"><a href="https://janane-allah.github.io/jeux/tp3-ge/#jeu-2"><img src="methodes-numeriques/images/jeux-tp3-ge/jeu-2.jpg" width="100%" alt="Jeu 2 : Newton contre le gradient"></a><br/><b>2 · Newton contre le gradient</b><br/><sub>5 itérations contre 295 923</sub><br/><a href="https://janane-allah.github.io/jeux/tp3-ge/#jeu-2"><img src="https://img.shields.io/badge/%E2%96%B6%20Jouer-FFB300?style=for-the-badge" alt="Jouer"></a></td>
+<td width="33%" valign="top" align="center"><a href="https://janane-allah.github.io/jeux/tp3-ge/#jeu-3"><img src="methodes-numeriques/images/jeux-tp3-ge/jeu-3.jpg" width="100%" alt="Jeu 3 : Trois branches"></a><br/><b>3 · Trois branches</b><br/><sub>Débits en 1/√R, puissance de la pompe</sub><br/><a href="https://janane-allah.github.io/jeux/tp3-ge/#jeu-3"><img src="https://img.shields.io/badge/%E2%96%B6%20Jouer-FFB300?style=for-the-badge" alt="Jouer"></a></td>
+</tr>
+<tr>
+<td width="33%" valign="top" align="center"><a href="https://janane-allah.github.io/jeux/tp3-ge/#jeu-4"><img src="methodes-numeriques/images/jeux-tp3-ge/jeu-4.jpg" width="100%" alt="Jeu 4 : La jacobienne à la main"></a><br/><b>4 · La jacobienne à la main</b><br/><sub>Dériver, vérifier par différences finies</sub><br/><a href="https://janane-allah.github.io/jeux/tp3-ge/#jeu-4"><img src="https://img.shields.io/badge/%E2%96%B6%20Jouer-FFB300?style=for-the-badge" alt="Jouer"></a></td>
+<td width="33%" valign="top" align="center"><a href="https://janane-allah.github.io/jeux/tp3-ge/#jeu-5"><img src="methodes-numeriques/images/jeux-tp3-ge/jeu-5.jpg" width="100%" alt="Jeu 5 : Détective du code"></a><br/><b>5 · Détective du code</b><br/><sub>Signe, départ singulier, paramètre capturé</sub><br/><a href="https://janane-allah.github.io/jeux/tp3-ge/#jeu-5"><img src="https://img.shields.io/badge/%E2%96%B6%20Jouer-FFB300?style=for-the-badge" alt="Jouer"></a></td>
 <td width="33%" valign="top">🏆 <b>Comment jouer</b><br/><br/>💻📱 Sur ordinateur ou sur téléphone, sans installation ni compte.<br/><br/>⭐ Jusqu'à 3 étoiles par jeu ; la progression reste dans votre navigateur.<br/><br/>💡 Jouez <b>après</b> avoir lu l'énoncé et <b>avant</b> d'écrire votre code MATLAB.</td>
 </tr>
 </table>
