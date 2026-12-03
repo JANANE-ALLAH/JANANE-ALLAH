@@ -345,8 +345,10 @@ apprendre = "<table>\n%s\n</table>" % "\n".join(
 
 # Exemple de resultat et cas de validation (demande de l'enseignant, 3 dec. 2026) : nombres sortis des
 # corriges de TP (TP5 GM, TP2 GE), recalcules sous MATLAB R2021a le 3 dec. 2026.
-LICENCE_PIED = (u' · ⚖️ supports et scripts sous <a href="../LICENSE">licence MIT</a>'
-                u' (les photos et images de tiers gardent leurs propres droits)')
+# Droits (3 dec. 2026) : l'enseignant REFUSE toute licence libre sur les cours de methodes numeriques ;
+# personne n'est autorise a les reutiliser sans son ordre. Ne pas remettre de licence MIT ici.
+LICENCE_PIED = (u' · © Pr. M. JANANE ALLAH, <a href="../LICENSE">tous droits réservés</a> :'
+                u' aucune reproduction ni réutilisation sans autorisation écrite')
 RESULTAT_GM = u"""## 🧪 Exemple de résultat et validation
 
 Les corrigés de TP ne donnent pas que des scripts : ils **vérifient** leurs résultats. Exemple avec le **TP5**

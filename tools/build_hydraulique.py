@@ -347,9 +347,9 @@ NOUVEAUTES = [
 
 # Simulations 3D (pages statiques du site, three.js) : (ancre, vignette dans IMG, titre, partie du ch. 3, resume, missions)
 SIMUL = "https://janane-allah.github.io/simulations/hydraulique/"
-# Licence (demande de l'enseignant, 3 dec. 2026) : MIT, LICENSE a la racine du depot (et simulations/hydraulique/LICENSE
-# sur le site) ; les photos (terrain, machines, composants) et les images de tiers en sont exclues.
-LICENCE_PIED = (u' · ⚖️ supports et simulations 3D sous <a href="../LICENSE">licence MIT</a>'
+# Licence (demande de l'enseignant, 3 dec. 2026) : MIT, cours/hydraulique/LICENSE (et simulations/hydraulique/LICENSE
+# sur le site) ; la racine du depot est en tous droits reserves ; les photos (terrain, machines, composants) et les images de tiers en sont exclues.
+LICENCE_PIED = (u' · ⚖️ supports et simulations 3D sous <a href="hydraulique/LICENSE">licence MIT</a>'
                 u' (les photos et images de tiers gardent leurs propres droits)')
 SIMULATIONS = [
  ("jeu-1", "sim3d-distributeurs.jpg", "Les distributeurs", "Partie 8",

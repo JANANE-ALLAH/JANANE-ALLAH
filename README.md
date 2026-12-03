@@ -69,7 +69,7 @@ researcher = {
 ![Master Professionnel](https://img.shields.io/badge/Master_Professionnel-6A4C93?style=for-the-badge)
 
 📘 *Les badges colorés en bleu vif donnent accès aux supports (cours, TD, TP).*<br/>
-⚖️ *Supports et scripts MATLAB sous [licence MIT](LICENSE) ; les photos et les images de tiers gardent leurs propres droits.*
+⚖️ *© Pr. M. JANANE ALLAH — [tous droits réservés](LICENSE) : aucune réutilisation sans mon autorisation écrite. Exception : le cours d'hydraulique, sous [licence MIT](cours/hydraulique/LICENSE).*
 
 </div>
 

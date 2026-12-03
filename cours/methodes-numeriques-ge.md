@@ -333,6 +333,6 @@ le contexte de ses TD et TP est celui de la LST GM : en GE, utilisez les énonc�
 [![Site](https://img.shields.io/badge/janane--allah.github.io-0A66C2?style=flat-square&logo=github-pages&logoColor=white)](https://janane-allah.github.io)
 [![Retour au profil](https://img.shields.io/badge/⬅_Retour_au_profil-555555?style=flat-square)](../README.md)
 
-<sub>Page générée par <code>tools/build_page.py</code> · Université Hassan II de Casablanca — FSTM · ⚖️ supports et scripts sous <a href="../LICENSE">licence MIT</a> (les photos et images de tiers gardent leurs propres droits)</sub>
+<sub>Page générée par <code>tools/build_page.py</code> · Université Hassan II de Casablanca — FSTM · © Pr. M. JANANE ALLAH, <a href="../LICENSE">tous droits réservés</a> : aucune reproduction ni réutilisation sans autorisation écrite</sub>
 
 </div>
