@@ -451,6 +451,6 @@ Le module se vit sur machines réelles : lire la machine, mesurer, démonter, v�
 [![WhatsApp](https://img.shields.io/badge/WhatsApp-25D366?style=flat-square&logo=whatsapp&logoColor=white)](https://wa.me/212604395004)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-0A66C2?style=flat-square&logo=data:image/svg%2bxml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZmlsbD0id2hpdGUiIGQ9Ik01IDMuMmEyLjMgMi4zIDAgMSAxIDAgNC42IDIuMyAyLjMgMCAwIDEgMC00LjZ6TTMgOWg0djEySDN6TTkuMiA5SDEzdjEuN2MuNi0xIDEuOS0yIDMuOC0yIDQgMCA0LjcgMi42IDQuNyA2VjIxaC00di01LjVjMC0xLjQgMC0zLjEtMS45LTMuMXMtMi4zIDEuNS0yLjMgM1YyMWgtNHoiLz48L3N2Zz4=)](https://www.linkedin.com/in/mohamed-janane-allah/)
 
-<sub>Page générée par <code>tools/build_hydraulique.py</code> · dernière mise à jour : 21 nov. 2026</sub>
+<sub>Page générée par <code>tools/build_hydraulique.py</code> · dernière mise à jour : 21 nov. 2026 · ⚖️ supports et simulations 3D sous <a href="../LICENSE">licence MIT</a> (les photos et images de tiers gardent leurs propres droits)</sub>
 
 </div>

@@ -347,6 +347,10 @@ NOUVEAUTES = [
 
 # Simulations 3D (pages statiques du site, three.js) : (ancre, vignette dans IMG, titre, partie du ch. 3, resume, missions)
 SIMUL = "https://janane-allah.github.io/simulations/hydraulique/"
+# Licence (demande de l'enseignant, 3 dec. 2026) : MIT, LICENSE a la racine du depot (et simulations/hydraulique/LICENSE
+# sur le site) ; les photos (terrain, machines, composants) et les images de tiers en sont exclues.
+LICENCE_PIED = (u' · ⚖️ supports et simulations 3D sous <a href="../LICENSE">licence MIT</a>'
+                u' (les photos et images de tiers gardent leurs propres droits)')
 SIMULATIONS = [
  ("jeu-1", "sim3d-distributeurs.jpg", "Les distributeurs", "Partie 8",
   "Le tiroir en coupe relié à un vérin chargé : déplacez-le au levier, le symbole ISO suit.",
@@ -863,8 +867,8 @@ page = TPL.replace("%%", "%").replace("%(cartes)s", cartes()).replace("%(descrip
           .replace("%(nav_enigmes)s", "[**Énigmes**](#-énigmes-de-terrain) · " if enigmes() else "") \
           .replace("%(nav_memento)s", "[**Mémento**](#-mémento-du-technicien) · " if memento() else "") \
           .replace("%(nouveaute)s", nouveaute()).replace("%(historique)s", historique()) \
-          .replace("%(maj)s", "<sub>Page générée par <code>tools/build_hydraulique.py</code> · dernière mise à jour : %s</sub>\n"
-                   % NOUVEAUTES[0][0] if NOUVEAUTES else "") \
+          .replace("%(maj)s", "<sub>Page générée par <code>tools/build_hydraulique.py</code> · dernière mise à jour : %s%s</sub>\n"
+                   % (NOUVEAUTES[0][0], LICENCE_PIED) if NOUVEAUTES else "") \
           .replace("%(publies)s", str(len(publies))).replace("%(mini)s", mini) \
           .replace("%(etat_plan)s", u"les cinq chapitres du module sont en ligne" if len(publies) == len(CH)
                    else u"les chapitres sont publiés au fur et à mesure") \
