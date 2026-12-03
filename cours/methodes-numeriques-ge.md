@@ -261,6 +261,32 @@ en direct par le code MATLAB du TP, porté ligne pour ligne en JavaScript : ce s
 
 ---
 
+## 🧪 Exemple de résultat et validation
+
+Les corrigés de TP ne donnent pas que des scripts : ils **vérifient** leurs résultats. Exemple avec le **TP2 GE**
+(module 03, la paroi d'une étuve : méthodes itératives), dont le corrigé est en accès libre.
+
+**Résultat.** Paroi à n = 9 nœuds internes, 100 °C côté étuve, 0 °C côté extérieur, tolérance 10⁻⁸ :
+la SOR avec ω\* = 2 / (1 + sin(π/(n+1))) = 1,5279 converge en **40 itérations**, contre 209 pour Gauss-Seidel
+et 414 pour Jacobi.
+
+**Validation.** La solution exacte est connue : sans source, le profil de température est linéaire,
+T = 90, 80, …, 10 °C. Les trois méthodes la retrouvent, et le nombre d'itérations suit la théorie :
+Gauss-Seidel deux fois plus rapide que Jacobi, les deux en n², la SOR optimale en n.
+
+| n | ω\* | Jacobi | Gauss-Seidel | SOR (ω\*) |
+|---|---|---|---|---|
+| 4 | 1,2596 | 104 | 53 | 20 |
+| 9 | 1,5279 | 414 | 209 | 40 |
+| 19 | 1,7295 | 1 590 | 805 | 80 |
+| 49 | 1,8818 | 9 267 | 4 710 | 192 |
+| 99 | 1,9391 | 34 977 | 17 816 | 377 |
+
+Contrôle de la formule de ω\* : pour n = 4, un balayage de ω au pas de 0,01 donne au mieux 19 itérations
+(ω = 1,27 et ω = 1,29) ; la formule, ω\* = 1,2596, en donne 20.
+
+---
+
 ## 👤 Enseignant
 
 <b>Pr. Mohamed JANANE ALLAH</b>, PhD — Maître de Conférence · Faculté des Sciences et Techniques de Mohammedia (FSTM) — Université Hassan II de Casablanca<br/>
@@ -307,6 +333,6 @@ le contexte de ses TD et TP est celui de la LST GM : en GE, utilisez les énonc�
 [![Site](https://img.shields.io/badge/janane--allah.github.io-0A66C2?style=flat-square&logo=github-pages&logoColor=white)](https://janane-allah.github.io)
 [![Retour au profil](https://img.shields.io/badge/⬅_Retour_au_profil-555555?style=flat-square)](../README.md)
 
-<sub>Page générée par <code>tools/build_page.py</code> · Université Hassan II de Casablanca — FSTM</sub>
+<sub>Page générée par <code>tools/build_page.py</code> · Université Hassan II de Casablanca — FSTM · ⚖️ supports et scripts sous <a href="../LICENSE">licence MIT</a> (les photos et images de tiers gardent leurs propres droits)</sub>
 
 </div>

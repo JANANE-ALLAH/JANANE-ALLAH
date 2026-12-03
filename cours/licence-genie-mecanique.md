@@ -448,12 +448,40 @@ ligne pour ligne en JavaScript : ce sont les mêmes que dans MATLAB.
 
 ---
 
+## 🧪 Exemple de résultat et validation
+
+Les corrigés de TP ne donnent pas que des scripts : ils **vérifient** leurs résultats. Exemple avec le **TP5**
+(module 09, la salle de sport : équation de Laplace 2D), dont le corrigé est en accès libre.
+
+**Résultat.** Salle de 4 m × 3 m, mur chauffant à 25 °C à gauche, trois murs à 10 °C, pas de 0,5 m
+(35 températures inconnues), résolution directe `T = A \ b` :
+
+| Grandeur | Valeur |
+|---|---|
+| Nœud (1, 3), près du mur chauffant | 20,08 °C |
+| Nœud (4, 3), centre de la salle | 12,34 °C |
+| Plus basse et plus haute température | 10,17 °C et 20,08 °C, entre celles des murs (principe du maximum) |
+| Résidu ‖A T − b‖ | 1,7 × 10⁻¹³ |
+
+**Validation.** Solution manufacturée u = (x² − 1)² (y² − 1)² sur le carré [−1, 1]² (fonction
+`erreur_manufacturee.m` du corrigé) : quand le pas h est divisé par 2, l'erreur maximale est divisée par 4.
+C'est l'ordre 2 attendu du schéma à cinq points.
+
+| N | h | Erreur maximale | Rapport |
+|---|---|---|---|
+| 10 | 0,2 | 3,57 × 10⁻² | — |
+| 20 | 0,1 | 8,91 × 10⁻³ | 4,01 |
+| 40 | 0,05 | 2,23 × 10⁻³ | 4,00 |
+| 80 | 0,025 | 5,57 × 10⁻⁴ | 4,00 |
+
+---
+
 <div align="center">
 
 [![Email](https://img.shields.io/badge/mohamedjanane147@gmail.com-EA4335?style=flat-square&logo=gmail&logoColor=white)](mailto:mohamedjanane147@gmail.com)
 [![Site](https://img.shields.io/badge/janane--allah.github.io-0A66C2?style=flat-square&logo=github-pages&logoColor=white)](https://janane-allah.github.io)
 [![Retour au profil](https://img.shields.io/badge/⬅_Retour_au_profil-555555?style=flat-square)](../README.md)
 
-<sub>Page générée par <code>tools/build_page.py</code> · Université Hassan II de Casablanca — FSTM</sub>
+<sub>Page générée par <code>tools/build_page.py</code> · Université Hassan II de Casablanca — FSTM · ⚖️ supports et scripts sous <a href="../LICENSE">licence MIT</a> (les photos et images de tiers gardent leurs propres droits)</sub>
 
 </div>

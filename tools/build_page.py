@@ -343,6 +343,67 @@ apprendre = "<table>\n%s\n</table>" % "\n".join(
     "<tr>%s</tr>" % "".join('<td width="50%%" valign="top">✔️ %s</td>' % a.replace("**", "") for a in APPRENDRE[k:k + 2])
     for k in range(0, len(APPRENDRE), 2))
 
+# Exemple de resultat et cas de validation (demande de l'enseignant, 3 dec. 2026) : nombres sortis des
+# corriges de TP (TP5 GM, TP2 GE), recalcules sous MATLAB R2021a le 3 dec. 2026.
+LICENCE_PIED = (u' · ⚖️ supports et scripts sous <a href="../LICENSE">licence MIT</a>'
+                u' (les photos et images de tiers gardent leurs propres droits)')
+RESULTAT_GM = u"""## 🧪 Exemple de résultat et validation
+
+Les corrigés de TP ne donnent pas que des scripts : ils **vérifient** leurs résultats. Exemple avec le **TP5**
+(module 09, la salle de sport : équation de Laplace 2D), dont le corrigé est en accès libre.
+
+**Résultat.** Salle de 4 m × 3 m, mur chauffant à 25 °C à gauche, trois murs à 10 °C, pas de 0,5 m
+(35 températures inconnues), résolution directe `T = A \\ b` :
+
+| Grandeur | Valeur |
+|---|---|
+| Nœud (1, 3), près du mur chauffant | 20,08 °C |
+| Nœud (4, 3), centre de la salle | 12,34 °C |
+| Plus basse et plus haute température | 10,17 °C et 20,08 °C, entre celles des murs (principe du maximum) |
+| Résidu ‖A T − b‖ | 1,7 × 10⁻¹³ |
+
+**Validation.** Solution manufacturée u = (x² − 1)² (y² − 1)² sur le carré [−1, 1]² (fonction
+`erreur_manufacturee.m` du corrigé) : quand le pas h est divisé par 2, l'erreur maximale est divisée par 4.
+C'est l'ordre 2 attendu du schéma à cinq points.
+
+| N | h | Erreur maximale | Rapport |
+|---|---|---|---|
+| 10 | 0,2 | 3,57 × 10⁻² | — |
+| 20 | 0,1 | 8,91 × 10⁻³ | 4,01 |
+| 40 | 0,05 | 2,23 × 10⁻³ | 4,00 |
+| 80 | 0,025 | 5,57 × 10⁻⁴ | 4,00 |
+
+---
+
+"""
+RESULTAT_GE = u"""## 🧪 Exemple de résultat et validation
+
+Les corrigés de TP ne donnent pas que des scripts : ils **vérifient** leurs résultats. Exemple avec le **TP2 GE**
+(module 03, la paroi d'une étuve : méthodes itératives), dont le corrigé est en accès libre.
+
+**Résultat.** Paroi à n = 9 nœuds internes, 100 °C côté étuve, 0 °C côté extérieur, tolérance 10⁻⁸ :
+la SOR avec ω\\* = 2 / (1 + sin(π/(n+1))) = 1,5279 converge en **40 itérations**, contre 209 pour Gauss-Seidel
+et 414 pour Jacobi.
+
+**Validation.** La solution exacte est connue : sans source, le profil de température est linéaire,
+T = 90, 80, …, 10 °C. Les trois méthodes la retrouvent, et le nombre d'itérations suit la théorie :
+Gauss-Seidel deux fois plus rapide que Jacobi, les deux en n², la SOR optimale en n.
+
+| n | ω\\* | Jacobi | Gauss-Seidel | SOR (ω\\*) |
+|---|---|---|---|---|
+| 4 | 1,2596 | 104 | 53 | 20 |
+| 9 | 1,5279 | 414 | 209 | 40 |
+| 19 | 1,7295 | 1 590 | 805 | 80 |
+| 49 | 1,8818 | 9 267 | 4 710 | 192 |
+| 99 | 1,9391 | 34 977 | 17 816 | 377 |
+
+Contrôle de la formule de ω\\* : pour n = 4, un balayage de ω au pas de 0,01 donne au mieux 19 itérations
+(ω = 1,27 et ω = 1,29) ; la formule, ω\\* = 1,2596, en donne 20.
+
+---
+
+"""
+
 TPL = u"""[⬅ Profil](../README.md) › Enseignement › **%(intitule_gm)s** · LST Génie Mécanique
 
 <div align="center">
@@ -522,13 +583,13 @@ ligne pour ligne en JavaScript : ce sont les mêmes que dans MATLAB.
 %(jeux)s
 ---
 
-<div align="center">
+%(resultat)s<div align="center">
 
 [![Email](https://img.shields.io/badge/mohamedjanane147@gmail.com-EA4335?style=flat-square&logo=gmail&logoColor=white)](mailto:mohamedjanane147@gmail.com)
 [![Site](https://img.shields.io/badge/janane--allah.github.io-0A66C2?style=flat-square&logo=github-pages&logoColor=white)](https://janane-allah.github.io)
 [![Retour au profil](https://img.shields.io/badge/⬅_Retour_au_profil-555555?style=flat-square)](../README.md)
 
-<sub>Page générée par <code>tools/build_page.py</code> · Université Hassan II de Casablanca — FSTM</sub>
+<sub>Page générée par <code>tools/build_page.py</code> · Université Hassan II de Casablanca — FSTM%(licence)s</sub>
 
 </div>
 """
@@ -609,7 +670,7 @@ valeurs = {
     "nb_ch": str(len(CH)), "nb_pages": str(NB_PAGES), "nb_td": str(NB_TD), "nb_tp": str(NB_TP),
     "nb_corriges": str(NB_CORRIGES), "nb_videos": str(NB_VIDEOS),
     "apprendre": apprendre, "competences": "\n".join(etiquette(c) for c in COMPETENCES),
-    "jeux": section_jeux(),
+    "jeux": section_jeux(), "resultat": RESULTAT_GM, "licence": LICENCE_PIED,
     "poly_bouton": poly_bouton, "poly_texte": poly_texte, "poly_faq": poly_faq,
     "intitule_gm": INTITULE_GM, "intitule_ge": INTITULE_GE,
 }
@@ -756,7 +817,7 @@ en direct par le code MATLAB du TP, porté ligne pour ligne en JavaScript : ce s
 %(jeux)s
 ---
 
-## 👤 Enseignant
+%(resultat)s## 👤 Enseignant
 
 <b>Pr. Mohamed JANANE ALLAH</b>, PhD — Maître de Conférence · Faculté des Sciences et Techniques de Mohammedia (FSTM) — Université Hassan II de Casablanca<br/>
 🌐 <a href="https://janane-allah.github.io">Site personnel</a> · <a href="mailto:mohamedjanane147@gmail.com">mohamedjanane147@gmail.com</a>
@@ -802,7 +863,7 @@ le contexte de ses TD et TP est celui de la LST GM : en GE, utilisez les énonc�
 [![Site](https://img.shields.io/badge/janane--allah.github.io-0A66C2?style=flat-square&logo=github-pages&logoColor=white)](https://janane-allah.github.io)
 [![Retour au profil](https://img.shields.io/badge/⬅_Retour_au_profil-555555?style=flat-square)](../README.md)
 
-<sub>Page générée par <code>tools/build_page.py</code> · Université Hassan II de Casablanca — FSTM</sub>
+<sub>Page générée par <code>tools/build_page.py</code> · Université Hassan II de Casablanca — FSTM%(licence)s</sub>
 
 </div>
 """
@@ -812,6 +873,7 @@ valeurs_ge = {
     "nb_videos": str(NB_VIDEOS_GE), "nb_td": str(NB_TD_GE), "nb_tp": str(NB_TP_GE), "nb_jeux": str(NB_JEUX_GE), "tp_jeux": (lambda L: ", ".join(L[:-1]) + " et " + L[-1] if len(L) > 1 else "".join(L))([j[0] for n in sorted(JEUX_GE) for j in JEUX_GE[n]]) + " GE",
     "dernier": str(int(DERNIER_GE)) if DERNIER_GE else "0", "maj": MAJ_GE, "apprendre": apprendre,
     "programme": "\n".join(programme_ge), "jeux": section_jeux(JEUX_GE, "-ge"),
+    "resultat": RESULTAT_GE, "licence": LICENCE_PIED,
 }
 page_ge = TPL_GE.replace("%%", "%")
 for k, v in valeurs_ge.items():
