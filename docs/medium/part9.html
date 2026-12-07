@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Numerical Methods for Energy and Mechanical Engineers — Part 9: Neutron Flux and Fuel Temperature: Doppler Feedback in a Slab</title></head><body><article><h1>Numerical Methods for Energy and Mechanical Engineers — Part 9: Neutron Flux and Fuel Temperature: Doppler Feedback in a Slab</h1><p><em>Make the fuel hotter and it absorbs more neutrons, so the flux drops, so the fuel cools: the coupling that keeps a reactor stable. Here it cuts the peak temperature by 17 % in a slab model — and shows when "solve one field, then the other" works.</em></p><h2>The engineering question</h2><p>A slab of fuel, 150 cm thick, is bathed in a neutron source. The neutron flux φ heats the fuel; the fuel temperature θ, in turn, raises the neutron absorption (the <strong>Doppler effect</strong>). What are the steady-state flux and temperature profiles, how much does the feedback reduce them, and can we solve the two fields one after the other?</p><p>Mechanical and energy engineers meet the same structure whenever two fields are coupled: thermo-mechanics, electro-thermal problems, combustion (temperature and species), and fluid-structure interaction.</p><h2>Physical model</h2><ul><li><strong>Slab:</strong> thickness L = 150 cm, both faces at φ = 0 and θ = 0 (reference temperature rise)</li><li><strong>Neutron diffusion:</strong> D = 0.9 cm, absorption Σ_a = 2.5·10⁻³ cm⁻¹ → diffusion length L_d = 18.97 cm</li><li><strong>Source:</strong> S = 0.02 (units 10¹⁰ n/(cm³·s)); flux in 10¹⁰ n/(cm²·s)</li><li><strong>Heat conduction:</strong> k = 0.03 W/(cm·K), heat per unit flux q_c = 5·10⁻⁴ W/cm³</li><li><strong>Doppler coefficient:</strong> absorption Σ_a (1 + γ θ), γ from 0 to 8·10⁻³ K⁻¹</li></ul><pre><code>neutron balance:   D φ&#x27;&#x27; − Σ_a (1 + γ θ) φ + S = 0
+heat balance:      k θ&#x27;&#x27; + q_c φ = 0</code></pre><p>The product θφ in the absorption term couples the two equations and makes them nonlinear. The unknowns are φ and θ at the N − 1 interior points: 2(N − 1) in all.</p><h2>Validation for γ = 0</h2><p>When γ = 0 the flux equation is linear and has an exact solution:</p><pre><code>φ(x) = (S/Σ_a) · ( 1 − cosh((x − L/2)/L_d) / cosh(L/(2 L_d)) )</code></pre><h2>The Python model</h2><pre><code>&quot;&quot;&quot;Part 9 - Neutron flux and fuel temperature in a slab: Doppler feedback couples the two fields.&quot;&quot;&quot;
+import numpy as np
+from mntools import *
+
+L, D, Sa = 150.0, 0.9, 2.5e-3          # slab thickness (cm), diffusion coefficient (cm), absorption (1/cm)
+S = 0.02                               # source, 1e10 n/cm3/s ; flux in 1e10 n/cm2/s
+kc, qc = 0.03, 5.0e-4                  # conductivity (W/cm/K), heat per unit flux (W/cm3 per 1e10 n/cm2/s)
+Ld = np.sqrt(D / Sa)                   # diffusion length
+
+
+def residual(N, gamma):
+    h, m = L / N, N - 1
+
+    def lap(v):
+        w = np.concatenate(([0.0], v, [0.0]))
+        return (-w[:-2] + 2 * w[1:-1] - w[2:]) / h**2
+
+    def F(u):
+        phi, th = u[:m], u[m:]
+        return np.concatenate((D * lap(phi) + Sa * (1 + gamma * th) * phi - S,    # neutron balance
+                               kc * lap(th) - qc * phi))                          # heat balance
+    return F
+
+
+def start(N):
+    return np.concatenate((np.full(N - 1, 5.0), np.zeros(N - 1)))</code></pre><h2>Results</h2><p><strong>γ = 0 (no feedback).</strong> Newton needs only 2 iterations (the problem is linear). The maximum flux error against the exact formula is 1.90·10⁻², 4.85·10⁻³, 1.21·10⁻³, 3.04·10⁻⁴ for N = 20, 40, 80, 160: divided by four each time, so the scheme is second-order. The peak flux is 7.69 and the peak temperature rise 328.85 K.</p><p><strong>With Doppler feedback (N = 80).</strong></p><ul><li><strong>γ (K⁻¹) = 0</strong> — Newton iterations 2; Peak flux 7.69 (reference); Peak temperature rise 328.85 K (reference)</li><li><strong>γ (K⁻¹) = 1·10⁻³</strong> — Newton iterations 4; Peak flux 6.23 (−19.0 %); Peak temperature rise 273.91 K (−16.7 %)</li><li><strong>γ (K⁻¹) = 2·10⁻³</strong> — Newton iterations 3; Peak flux 5.42 (−29.5 %); Peak temperature rise 242.70 K (−26.2 %)</li><li><strong>γ (K⁻¹) = 4·10⁻³</strong> — Newton iterations 4; Peak flux 4.57 (−40.6 %); Peak temperature rise 205.52 K (−37.5 %)</li><li><strong>γ (K⁻¹) = 8·10⁻³</strong> — Newton iterations 4; Peak flux 3.77 (−50.9 %); Peak temperature rise 166.79 K (−49.3 %)</li></ul><figure><img src="https://raw.githubusercontent.com/JANANE-ALLAH/JANANE-ALLAH/main/medium/images/s09_fig_flux_temperature.png" alt="Neutron flux and fuel temperature profiles in the slab for several Doppler coefficients"><figcaption>Neutron flux and fuel temperature profiles across the slab for increasing Doppler coefficient (N = 80).</figcaption></figure><p>Even a small coefficient γ = 10⁻³ K⁻¹ removes about a fifth of the flux. The flux falls faster than the temperature, because the temperature is itself proportional to the flux. The feedback is <em>self-limiting</em>, which is the safety principle behind Doppler broadening in real cores.</p><p><strong>Gradient descent.</strong> With N = 10 (18 unknowns) and γ = 4·10⁻³, gradient descent <em>did not converge in 50 000 iterations</em>.</p><h2>Solving the two fields one after the other</h2><p>Instead of solving the whole 2(N − 1) system, a <strong>block Gauss-Seidel</strong> loop solves the neutron equation for φ with the current θ, then the heat equation for θ with the new φ, and repeats. This is how multiphysics codes couple a neutronics solver to a thermal-hydraulics solver. The relative error history (N = 80, γ = 4·10⁻³):</p><ul><li><strong>Sweep = Relative error</strong> — 1 7.1·10⁻¹; 2 2.0·10⁻¹; 3 8.0·10⁻²; 5 1.0·10⁻²; 8 4.9·10⁻⁴; 12 8.6·10⁻⁶; 24 4.5·10⁻¹¹</li></ul><p>The error drops by about a factor of 2.5 to 3 per sweep, which is <strong>linear convergence</strong>: 24 sweeps for ten digits, against four Newton iterations. Two things to take away: (1) partitioned coupling works because the feedback is weak; (2) when the coupling is strong, block iterations slow down or diverge and a monolithic Newton solve is needed.</p><h2>The linear flux equation: direct or iterative?</h2><ul><li><strong>N = 20</strong> — Unknowns 19; ρ Jacobi 0.9161; ρ Gauss-Seidel 0.8393; ω* 1.428; Jacobi 210; Gauss-Seidel 107; SOR(ω*) 30</li><li><strong>N = 40</strong> — Unknowns 39; ρ Jacobi 0.9778; ρ Gauss-Seidel 0.9561; ω* 1.654; Jacobi 818; Gauss-Seidel 411; SOR(ω*) 61</li><li><strong>N = 80</strong> — Unknowns 79; ρ Jacobi 0.9944; ρ Gauss-Seidel 0.9888; ω* 1.808; Jacobi 3 248; Gauss-Seidel 1 626; SOR(ω*) 121</li><li><strong>N = 160</strong> — Unknowns 159; ρ Jacobi 0.9986; ρ Gauss-Seidel 0.9972; ω* 1.899; Jacobi 12 967; Gauss-Seidel 6 486; SOR(ω*) 242</li></ul><p>The classic quadratic and linear growth in N: Jacobi ×4, Gauss-Seidel ×4 with half the constant, SOR ×2. In 1-D, the tridiagonal direct solver wins.</p><h2>Full console output</h2><pre><code>diffusion length = 18.97 cm
+--- Uncoupled case gamma = 0: exact flux S/Sa (1 - cosh((x-L/2)/Ld)/cosh(L/(2Ld)))
+N= 20  Newton its=2  max flux error=1.90e-02  phi_max=7.6851  theta_max=328.89 K
+N= 40  Newton its=2  max flux error=4.85e-03  phi_max=7.6909  theta_max=328.85 K
+N= 80  Newton its=2  max flux error=1.21e-03  phi_max=7.6924  theta_max=328.85 K
+N=160  Newton its=2  max flux error=3.04e-04  phi_max=7.6928  theta_max=328.84 K
+--- Doppler feedback (N=80)
+gamma=0e+00  Newton its=2  phi_max=7.6924 (+0.0 %)  theta_max=328.85 K (+0.0 %)
+gamma=1e-03  Newton its=4  phi_max=6.2274 (-19.0 %)  theta_max=273.91 K (-16.7 %)
+gamma=2e-03  Newton its=3  phi_max=5.4225 (-29.5 %)  theta_max=242.70 K (-26.2 %)
+gamma=4e-03  Newton its=4  phi_max=4.5718 (-40.6 %)  theta_max=205.52 K (-37.5 %)
+gamma=8e-03  Newton its=4  phi_max=3.7737 (-50.9 %)  theta_max=166.79 K (-49.3 %)
+--- Gradient descent, N=10, gamma=4e-3 (cap 50 000)
+gradient iterations: -1
+--- Block Gauss-Seidel on the coupled system: phi, then theta, repeat (N=80, gamma=4e-3)
+sweep  1: relative error 7.06e-01
+sweep  2: relative error 2.01e-01
+sweep  3: relative error 7.98e-02
+sweep  5: relative error 1.03e-02
+sweep  8: relative error 4.92e-04
+sweep 12: relative error 8.56e-06
+sweep 24: relative error 4.50e-11
+--- Linear flux equation (gamma = 0): direct versus iterative
+     N unknowns   rho_J  rho_GS  omega*  Jacobi     GS    SOR   (iterations; -1 = no convergence)
+    20       19  0.9161  0.8393   1.428     210    107     30
+    40       39  0.9778  0.9561   1.654     818    411     61
+    80       79  0.9944  0.9888   1.808    3248   1626    121
+   160      159  0.9986  0.9972   1.899   12967   6486    242</code></pre><h2>What to remember</h2><ul><li>Doppler feedback is a negative feedback: it reduces peak flux by 19 % and peak temperature by 17 % for γ = 10⁻³ K⁻¹.</li><li>Newton solves the coupled nonlinear problem in 4 iterations; a partitioned (block Gauss-Seidel) approach needs about 24 sweeps for the same accuracy, but reuses existing single-physics solvers.</li><li>Always check the γ = 0 limit against the analytical solution (cosh profile here).</li><li>Gradient descent failed here (no convergence in 50 000 iterations): prefer Newton for coupled multiphysics problems.</li></ul><h2>Try it yourself</h2><ul><li>Add a temperature-dependent conductivity k(θ) and check that Newton keeps its 4 iterations.</li><li>Raise γ until block Gauss-Seidel stops converging; compare with the Newton iteration count.</li><li>Make the source nonuniform (higher in the middle) and compare the temperature profile.</li></ul></article></body></html>
