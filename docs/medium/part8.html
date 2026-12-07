@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Numerical Methods for Energy and Mechanical Engineers — Part 8: A Pumping Station and Its Operating Point</title></head><body><article><h1>Numerical Methods for Energy and Mechanical Engineers — Part 8: A Pumping Station and Its Operating Point</h1><p><em>A pump curve crossing a system curve: the oldest nonlinear problem in fluid engineering, and a good example of an "arrow-head" Jacobian and of a linearisation that quietly gives the wrong flow.</em></p><h2>The engineering question</h2><p>One centrifugal pump feeds N parallel branches (irrigation lines, cooling circuits, or heating loops). Each branch lifts water to a different height and has its own friction loss. Where does the system operate: what total flow, what head at the manifold, and how is the flow shared? How much power does the pump put into the water?</p><h2>Physical model</h2><ul><li><strong>Pump curve:</strong> H = H₀ − a·Q², H₀ = 35 m, a = 0.012 m/(L/s)²</li><li><strong>Delivery pipe:</strong> loss K₀·Q², K₀ = 0.020 m/(L/s)²</li><li><strong>Branch i:</strong> static lift z_i from 4 to 14 m, loss K_i·Q_i², K_i = 0.8 N² (1 + 0.3 s_i) with s_i from 0 to 1</li><li><strong>Unknowns:</strong> the N branch flows Q_i and the manifold head H</li></ul><p>With the manifold head H (metres) and total flow Q_t = ΣQ_i, the equations are</p><pre><code>branch i:   z_i + K_i Q_i |Q_i|  =  H
+pump:       H₀ − (a + K₀) Q_t |Q_t|  =  H</code></pre><p>N + 1 equations for N + 1 unknowns. The K_i scale with N² so that the total flow stays near 5 L/s whatever N is, which lets us compare meshes.</p><h2>The structure: an arrow-head Jacobian</h2><p>Every branch equation involves only its own flow and H; only the pump equation involves all flows. The Jacobian therefore has nonzero entries on the diagonal, the last row and the last column: an <strong>arrow-head</strong> pattern. Eliminating the branches one by one costs O(N), so this system is cheap even for thousands of branches.</p><h2>The Python model</h2><pre><code>&quot;&quot;&quot;Part 8 - Operating point of a pumping station feeding N parallel branches.&quot;&quot;&quot;
+import numpy as np
+from mntools import *
+
+H0, a_pump, K0 = 35.0, 0.012, 0.020      # shut-off head (m), pump curve H = H0 - a Q^2, delivery pipe loss (m per (L/s)^2)
+Q_ref = 5.0                              # nominal flow (L/s) used to linearise the model
+
+
+def data(N):
+    z = np.linspace(4.0, 14.0, N)                                  # static lift of each branch (m)
+    K = 0.8 * N**2 * (1 + 0.3 * np.linspace(0, 1, N))              # branch loss coefficient (m per (L/s)^2)
+    return z, K
+
+
+def residual(N, linear=False):
+    z, K = data(N)
+
+    def F(u):
+        Q, H = u[:N], u[N]
+        Qt = Q.sum()
+        if linear:
+            return np.concatenate((z + K * (Q_ref / N) * Q - H, [H0 - (a_pump + K0) * Q_ref * Qt - H]))
+        return np.concatenate((z + K * Q * np.abs(Q) - H, [H0 - (a_pump + K0) * Qt * np.abs(Qt) - H]))
+    return F
+
+
+def start(N):
+    return np.concatenate((np.full(N, 1.0), [25.0]))</code></pre><h2>Results</h2><p>Newton starts from "1 L/s in each branch, H = 25 m". Convergence takes 4 to 7 iterations; slowly increasing with N, because the starting guess is further from the solution for many small branches.</p><ul><li><strong>N branches = 5</strong> — Newton iterations 4; Total flow 5.2462 L/s; Manifold head 34.1193 m; Branch flows 0.880 – 1.227 L/s</li><li><strong>N branches = 10</strong> — Newton iterations 5; Total flow 5.2424 L/s; Manifold head 34.1205 m; Branch flows 0.440 – 0.614 L/s</li><li><strong>N branches = 20</strong> — Newton iterations 6; Total flow 5.2408 L/s; Manifold head 34.1211 m; Branch flows 0.220 – 0.307 L/s</li><li><strong>N branches = 40</strong> — Newton iterations 7; Total flow 5.2401 L/s; Manifold head 34.1213 m; Branch flows 0.110 – 0.153 L/s</li></ul><figure><img src="https://raw.githubusercontent.com/JANANE-ALLAH/JANANE-ALLAH/main/medium/images/s08_fig_operating_point.png" alt="Pump curve meeting the system curve, and the flow shared among ten branches"><figcaption>Left: the pump curve crosses the system curve at 5.24 L/s and 34.12 m (N = 10). Right: the low-lift branches take most of the flow.</figcaption></figure><p>The pump (N = 10) delivers its flow at <strong>34.67 m of head</strong>, which gives 1 783 W of hydraulic power. The 0.55 m difference between the pump head and the manifold head (34.12 m) is lost in the delivery pipe.</p><p><strong>An independent check.</strong> Because there is a single scalar unknown, the manifold head H, we can solve the problem a second way: for a trial H each branch flow follows directly from its own equation, and bisection on H until the pump equation is satisfied. It gives 34.1205 m, identical to Newton's 34.1205 m. Always verify a multi-variable solver on a reduced problem that can be solved by a different method.</p><p><strong>Gradient descent.</strong> On the smallest case (N = 5, six unknowns) it needs <strong>44 445 iterations</strong> against Newton's 4.</p><p><strong>A trap at zero flow.</strong> Starting Newton from Q = 0 (a closed system) fails with a singular matrix: the derivative of K·Q|Q| vanishes at Q = 0, so the Jacobian has a zero diagonal. Choose a nonzero starting flow, or use the "laminar + turbulent" form of the loss law from Part 3.</p><h2>The linearised model gives the wrong flow</h2><p>A common shortcut replaces K·Q|Q| by K·Q_ref·Q (linearising the loss around a reference flow). The model then becomes linear, and the table shows what happens (N = 10):</p><ul><li><strong>Q_ref (L/s) = 2.5</strong> — Total flow 11.111 L/s; Head 34.111 m; Nonlinear answer 5.242 L/s, 34.121 m</li><li><strong>Q_ref (L/s) = 5.0</strong> — Total flow 5.556 L/s; Head 34.111 m; Nonlinear answer 5.242 L/s, 34.121 m</li><li><strong>Q_ref (L/s) = 10.0</strong> — Total flow 2.778 L/s; Head 34.111 m; Nonlinear answer 5.242 L/s, 34.121 m</li></ul><p>The head is predicted to within 10 mm in every case, but the flow is scaled by 1/Q_ref: halving the reference flow doubles the predicted flow. The reason is that the loss is nearly flat in Q around the operating point (the head hardly changes with flow because lift dominates), so a small head error becomes a large flow error. <strong>When the answer is a flow and the physics is a nearly flat head curve, linearisation is a dangerous approximation.</strong> Only the choice Q_ref close to the true flow (5.2 L/s) gives a sensible total (5.556 L/s, still 6 % high).</p><h2>The linear arrow-head system: direct or iterative?</h2><ul><li><strong>N = 5</strong> — Unknowns 6; ρ Jacobi 0.1873; ρ Gauss-Seidel 0.0351; ω* 1.009; Jacobi 12; Gauss-Seidel 7; SOR 8</li><li><strong>N = 10</strong> — Unknowns 11; ρ Jacobi 0.1872; ρ Gauss-Seidel 0.0350; ω* 1.009; Jacobi 12; Gauss-Seidel 7; SOR 8</li><li><strong>N = 20</strong> — Unknowns 21; ρ Jacobi 0.1871; ρ Gauss-Seidel 0.0350; ω* 1.009; Jacobi 12; Gauss-Seidel 7; SOR 8</li><li><strong>N = 40</strong> — Unknowns 41; ρ Jacobi 0.1871; ρ Gauss-Seidel 0.0350; ω* 1.009; Jacobi 12; Gauss-Seidel 7; SOR 8</li></ul><p>Everything converges in at most a dozen iterations and the counts do not depend on N, because the arrow-head coupling is weak: it is dominated by the diagonal. Note that Gauss-Seidel is the best (7 iterations) and SOR with ω* = 1.009 does not improve on it. (When ρ_J is small there is nothing for relaxation to gain.)</p><h2>Full console output</h2><pre><code>--- Newton, N branches
+N=  5  Newton its=4  total flow=5.2462 L/s  manifold head=34.1193 m  branch flows 0.880..1.227 L/s
+N= 10  Newton its=5  total flow=5.2424 L/s  manifold head=34.1205 m  branch flows 0.440..0.614 L/s
+N= 20  Newton its=6  total flow=5.2408 L/s  manifold head=34.1211 m  branch flows 0.220..0.307 L/s
+N= 40  Newton its=7  total flow=5.2401 L/s  manifold head=34.1213 m  branch flows 0.110..0.153 L/s
+--- Pump power (N=10): head 34.67 m at 5.242 L/s -&gt; hydraulic power 1783.0 W
+--- Gradient descent, N=5 (cap 50 000)
+gradient iterations: 44445
+--- Bisection check on the manifold head (N=10)
+H = 34.1205 m (Newton: 34.1205 m)
+--- Linearised model versus nonlinear (N=10), Q_ref = 5 L/s
+Q_ref= 2.5  total flow=11.111 L/s  head=34.111 m   (nonlinear: 5.242 L/s, 34.121 m)
+Q_ref= 5.0  total flow=5.556 L/s  head=34.111 m   (nonlinear: 5.242 L/s, 34.121 m)
+Q_ref=10.0  total flow=2.778 L/s  head=34.111 m   (nonlinear: 5.242 L/s, 34.121 m)
+--- Linear arrow-head system: direct versus iterative
+     N unknowns   rho_J  rho_GS  omega*  Jacobi     GS    SOR   (iterations; -1 = no convergence)
+     5        6  0.1873  0.0351   1.009      12      7      8
+    10       11  0.1872  0.0350   1.009      12      7      8
+    20       21  0.1871  0.0350   1.009      12      7      8
+    40       41  0.1871  0.0350   1.009      12      7      8
+--- Valve closed on the highest branch (flow 0): the Jacobian becomes singular for Q=0 start
+LinAlgError: Singular matrix</code></pre><h2>What to remember</h2><ul><li>Operating-point problems are small nonlinear systems with arrow-head Jacobians; Newton solves them in 4 to 7 iterations.</li><li>Verify with an independent method: here a one-dimensional bisection on the manifold head.</li><li>Never start a K·Q|Q| model at Q = 0: the Jacobian is singular.</li><li>A linearised loss law may predict the head well and the flow badly.</li></ul><h2>Try it yourself</h2><ul><li>Add a second pump in parallel and compare the new operating point.</li><li>Close one branch (infinite K_i): how does the flow redistribute?</li><li>Add a variable-speed drive (H₀ proportional to the speed squared) and find the speed that gives exactly 5 L/s.</li></ul></article></body></html>
