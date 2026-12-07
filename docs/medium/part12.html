@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Numerical Methods for Energy and Mechanical Engineers — Part 12: Voltage Along a Solar-Cell Finger: Resistance Versus the Diode</title></head><body><article><h1>Numerical Methods for Energy and Mechanical Engineers — Part 12: Voltage Along a Solar-Cell Finger: Resistance Versus the Diode</h1><p><em>A silicon cell loses power in the metal fingers that collect its current. The diode makes the problem exponential, so linearisation overestimates the current by 6.4 % and gradient descent never gets there.</em></p><h2>The engineering question</h2><p>A solar cell collects current through thin metal fingers. As current flows towards the busbar, the voltage along the finger rises by resistive drop, which pushes the cell away from its best operating point. What is the voltage at the tip of the finger, how much current does the cell actually deliver, and where is the maximum power point once this loss is included?</p><p>The same structure appears in battery electrodes, fuel-cell current collectors and any distributed conductor feeding an exponential element (a diode, a Butler-Volmer electrode, a thermionic emitter).</p><h2>Physical model</h2><ul><li><strong>Photocurrent:</strong> J_ph = 0.038 A/cm²</li><li><strong>Diode saturation current:</strong> J₀ = 2·10⁻¹² A/cm², thermal voltage n·kT/q = 0.0336 V</li><li><strong>Finger:</strong> length 0.8 cm, resistance factor ρ·w = 14 Ω</li><li><strong>Terminal voltage at the busbar:</strong> V_b from 0.40 to 0.64 V</li></ul><p>Along the finger (x = 0 at the busbar, tip at x = L, adiabatic tip), the current carried by the finger decreases as it gives up charge to the cell:</p><pre><code>V&#x27;&#x27;(x) + ρw · ( J_ph − J₀ (e^(V/Vth) − 1) ) = 0        V(0) = V_b,   V&#x27;(L) = 0</code></pre><p>Without the diode, the voltage rise would be λL²/2 with λ = ρw·J_ph = 0.532 V/cm², i.e. <strong>0.1702 V</strong>: far too large to ignore. With the diode, the local voltage rise reduces the diode's net current and the finger "self-limits".</p><h2>The Python model</h2><pre><code>&quot;&quot;&quot;Part 12 - Voltage along a solar-cell grid finger: resistance versus the diode.&quot;&quot;&quot;
+import numpy as np
+from mntools import *
+
+Jph, J0, Vth = 0.038, 2e-12, 0.0336          # photocurrent (A/cm2), saturation current (A/cm2), n*kT/q (V)
+Lf, rw = 0.8, 14.0                           # finger length (cm), resistance factor rho*w (ohm)
+lam = rw * Jph                               # V/cm2
+
+
+def residual(N, Vb, linear=False):
+    h = Lf / N
+
+    def F(V):
+        Vg = np.concatenate(([Vb], V, [V[-2]]))            # V(0) = Vb ; V&#x27;(L) = 0 (ghost node)
+        if linear:
+            g = J0 * np.exp(Vb / Vth) / Vth
+            Jd = J0 * (np.exp(Vb / Vth) - 1) + g * (V - Vb)
+        else:
+            Jd = J0 * (np.exp(V / Vth) - 1)
+        return (Vg[:-2] - 2 * Vg[1:-1] + Vg[2:]) / h**2 + lam * (1 - Jd / Jph)
+    return F
+
+
+def mean_current(V, Vb, N):
+    Vf = np.concatenate(([Vb], V))
+    return (-3 * Vf[0] + 4 * Vf[1] - Vf[2]) / (2 * Lf / N) / (rw * Lf)      # A/cm2</code></pre><h2>Results</h2><p>Newton starts from V = V_b everywhere (N = 80) and converges in 3 to 6 iterations:</p><ul><li><strong>Busbar voltage V_b = 0.40 V</strong> — Newton its. 3; Voltage at the tip 0.5701 V; Mean current density 37.982 mA/cm²; Power density 15.193 mW/cm²</li><li><strong>Busbar voltage V_b = 0.50 V</strong> — Newton its. 3; Voltage at the tip 0.6680 V; Mean current density 37.659 mA/cm²; Power density 18.829 mW/cm²</li><li><strong>Busbar voltage V_b = 0.58 V</strong> — Newton its. 5; Voltage at the tip 0.7335 V; Mean current density 35.451 mA/cm²; Power density 20.562 mW/cm²</li><li><strong>Busbar voltage V_b = 0.64 V</strong> — Newton its. 6; Voltage at the tip 0.7643 V; Mean current density 30.722 mA/cm²; Power density 19.662 mW/cm²</li></ul><figure><img src="https://raw.githubusercontent.com/JANANE-ALLAH/JANANE-ALLAH/main/medium/images/s12_fig_voltage_power.png" alt="Voltage along the solar-cell finger and power density versus busbar voltage"><figcaption>Voltage along the finger and power density versus busbar voltage.</figcaption></figure><p>The tip voltage is 0.12 to 0.17 V above the busbar. Because the diode current is exponential in V, the raised voltage along the finger drives the diode to conduct more and more of the photocurrent back: at 0.64 V the cell delivers 19 % less current than at 0.40 V.</p><p><strong>Maximum power point.</strong> Scanning V_b gives P_max = <strong>20.577 mW/cm² at 0.585 V</strong>: the power curve is flat near its peak (18.8, 20.6 and 19.7 mW/cm² at 0.50, 0.58 and 0.64 V), so a small error in V_b costs little, but the peak itself is lower than for an ideal cell with no finger resistance.</p><p><strong>Robustness to the starting guess.</strong> From V = 0.58, 0.30 and 0 V Newton converges in 5, 4 and 4 iterations: even for an exponential this steep, Newton is robust to the starting guess here, including the crude V = 0.</p><p><strong>Mesh convergence.</strong> The tip voltage at V_b = 0.58 V is 0.733426, 0.733450, 0.733457 and 0.733458 V on four successive meshes: agreement to six digits.</p><p><strong>Gradient descent.</strong> On N = 10 it <em>does not converge</em> within the cap; Newton needs 5 iterations. The exponential most likely makes the problem very badly conditioned, which would explain the failure; I did not measure it.</p><h2>Linearising the diode</h2><p>If the diode is linearised around the busbar voltage (a conductance g = J₀ e^(V_b/Vth)/Vth), the model becomes a linear fin equation. At V_b = 0.58 V it gives V(tip) = 0.7488 V and a mean current of 37.727 mA/cm², against 0.7335 V and 35.451 mA/cm² for the full model: a <strong>6.4 % overestimate of the current</strong>. Frozen at the busbar voltage, the diode conductance cannot grow as the voltage rises along the finger, so the model misses part of the self-limiting. For a design that has to guarantee a module's output, a 6 % error in current is a failed specification.</p><h2>The linear problem: direct or iterative?</h2><ul><li><strong>N = 20</strong> — ρ Jacobi 0.9969; ρ Gauss-Seidel 0.9937; ω* —; Jacobi 4 888; Gauss-Seidel 2 403; SOR(ω*) 122</li><li><strong>N = 40</strong> — ρ Jacobi 0.9992; ρ Gauss-Seidel 0.9984; ω* –; Jacobi 18 228; Gauss-Seidel 8 951; SOR(ω*) 239</li><li><strong>N = 80</strong> — ρ Jacobi 0.9998; ρ Gauss-Seidel 0.9996; ω* –; Jacobi 67 566; Gauss-Seidel 33 135; SOR(ω*) 476</li><li><strong>N = 160</strong> — ρ Jacobi 1.0000; ρ Gauss-Seidel 0.9999; ω* –; Jacobi not converged; Gauss-Seidel not converged; SOR(ω*) 948</li></ul><p>The spectral radius is already 0.9969 at N = 20 and rounds to 1.0000 at N = 160, so Jacobi and Gauss-Seidel do not converge within the allowed number of sweeps. SOR with the optimal ω* converges, in about 120 to 950 sweeps. <strong>Direct (tridiagonal) solves are the only sensible choice for 1-D problems like this one.</strong></p><h2>Full console output</h2><pre><code>lambda = rho*w*Jph = 0.532 V/cm2 ;  voltage rise without diode = lambda L^2/2 = 0.1702 V
+--- Newton, N=80, effect of the terminal voltage
+Vb=0.40 V  Newton its=3  V(tip)=0.5701 V  mean current=37.982 mA/cm2  power=15.193 mW/cm2
+Vb=0.50 V  Newton its=3  V(tip)=0.6680 V  mean current=37.659 mA/cm2  power=18.829 mW/cm2
+Vb=0.58 V  Newton its=5  V(tip)=0.7335 V  mean current=35.451 mA/cm2  power=20.562 mW/cm2
+Vb=0.64 V  Newton its=6  V(tip)=0.7643 V  mean current=30.722 mA/cm2  power=19.662 mW/cm2
+--- Maximum power point (N=80)
+P_max = 20.577 mW/cm2 at Vb = 0.585 V
+--- Gradient descent, N=10, Vb=0.58 (cap 50 000)
+gradient iterations: -1 | Newton: 5
+--- Newton from the wrong start V = 0 (exponential overshoot?)
+start V=0.58: iterations=5, residual history 4.8e+00 6.1e-01 4.4e-02 2.1e-04 4.7e-09 7.1e-12
+start V=0.3: iterations=4, residual history 2.8e+03 6.7e-01 5.4e-02 3.1e-04 1.0e-08
+start V=0.0: iterations=4, residual history 5.8e+03 6.7e-01 5.4e-02 3.1e-04 1.0e-08
+--- Linearised diode (Norton equivalent at Vb) versus full model, N=80
+Vb=0.40: V(tip) linearised 0.5702 V, full 0.5701 V ; mean current 37.999 vs 37.982 mA/cm2
+Vb=0.58: V(tip) linearised 0.7488 V, full 0.7335 V ; mean current 37.727 vs 35.451 mA/cm2
+--- Mesh study (Vb=0.58)
+N= 10  Newton its=5  V(tip)=0.733426 V
+N= 20  Newton its=5  V(tip)=0.733450 V
+N= 40  Newton its=5  V(tip)=0.733457 V
+N= 80  Newton its=5  V(tip)=0.733458 V
+--- Linearised finger: direct versus iterative
+     N unknowns   rho_J  rho_GS  omega*  Jacobi     GS    SOR   (iterations; -1 = no convergence)
+    20       20  0.9969  0.9938   1.854    4888   2403    122
+    40       40  0.9992  0.9984   1.924   18228   8951    239
+    80       80  0.9998  0.9996   1.961   67566  33135    476
+   160      160  1.0000  0.9999   1.980      -1     -1    948</code></pre><h2>What to remember</h2><ul><li>Finger resistance moves the cell's maximum power point: here 20.58 mW/cm² at 0.585 V.</li><li>Newton solves the exponential problem in 3 to 6 iterations; gradient descent fails.</li><li>Linearising the diode overestimates the current by 6.4 % at the maximum power point.</li><li>For stiff linear systems, classical iterations may need tens of thousands of sweeps or fail; use a direct solver or SOR with the optimal factor.</li></ul><h2>Try it yourself</h2><ul><li>Add a second finger from the other side of a busbar (symmetry) and halve the effective length: what happens to the maximum power?</li><li>Replace the adiabatic tip by a contact to the next busbar (V(L) prescribed).</li><li>Add a series resistance and a shunt resistance, and find the new maximum power point.</li></ul></article></body></html>
