@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Numerical Methods for Energy and Mechanical Engineers — Part 7: A Radiant Furnace</title></head><body><article><h1>Numerical Methods for Energy and Mechanical Engineers — Part 7: A Radiant Furnace</h1><p><em>In a furnace every surface sees every other surface, so the matrix is dense and the physics is T⁴. Newton solves it in 3 iterations; the textbook iterative methods either crawl or diverge, until you eliminate one set of unknowns.</em></p><h2>The engineering question</h2><p>A heat-treatment furnace has heating elements on one third of its circumference and a load (the parts being heated) on the rest. Elements run at 1 300 K. The load exchanges heat with its own core at 800 K through an effective conductance. What temperature does the load surface reach, and how much power does it absorb? Does the answer depend on the mesh?</p><p>The same surface-to-surface model governs boiler furnaces, reheating furnaces, space-craft radiators, solar cavity receivers and clean-room ovens.</p><h2>Physical model</h2><ul><li><strong>Geometry:</strong> circular enclosure divided into N grey surfaces</li><li><strong>Heaters:</strong> first third of the surfaces, fixed at 1 300 K</li><li><strong>Load:</strong> remaining surfaces, conductance to the core U = 0.30 kW/(m²·K), core at 800 K</li><li><strong>Emissivity:</strong> ε = 0.7 (all surfaces)</li><li><strong>View factors:</strong> chord rule: F_ij = sin(π∣i − j∣/N) / Σ_k sin(πk/N)</li></ul><p>For each surface the radiosity J (total radiation leaving it) satisfies, with r = ε/(1 − ε):</p><pre><code>heaters:   J_i − Σ_j F_ij J_j  =  r (σ T_h⁴ − J_i)
+load:      J_i − Σ_j F_ij J_j  =  − U (T_i − T_core)  =  r (σ T_i⁴ − J_i)</code></pre><p>The unknowns are the radiosities (N values) and the load temperatures (2N/3 values): 20 unknowns for 12 surfaces, 160 for 96.</p><h2>The structure that matters</h2><p>The view-factor matrix F is <strong>dense</strong>: each surface sees all the others. A Newton iteration therefore needs a dense solve. Dense systems of this size are cheap; the point of the article is the comparison between methods.</p><h2>The Python model</h2><pre><code>&quot;&quot;&quot;Part 7 - Radiant furnace: N grey surfaces exchanging heat (a dense nonlinear system).&quot;&quot;&quot;
+import numpy as np
+from mntools import *
+
+eps, Th, Tc, U = 0.7, 1300.0, 800.0, 0.30      # emissivity, heater temperature (K), load core temperature (K), U (kW/m2/K)
+sig = SIGMA * 1e-3                               # kW/(m2 K4)
+r = eps / (1 - eps)
+
+
+def setup(N):
+    k = np.arange(1, N)
+    idx = np.arange(N)
+    F_view = np.sin(np.pi * np.abs(idx[:, None] - idx[None, :]) / N) / np.sin(np.pi * k / N).sum()
+    heater = idx &lt; N // 3                         # first third of the circumference = heating elements
+    return F_view, heater, np.where(~heater)[0]
+
+
+def residual(N, linear=False, Tr=950.0):
+    Fv, heater, load = setup(N)
+
+    def F(u):
+        J, T = u[:N], u[N:]                       # radiosities, load temperatures
+        sT4 = np.empty(N)
+        sT4[heater] = sig * Th**4
+        sT4[load] = sig * (Tr**4 + 4 * Tr**3 * (T - Tr)) if linear else sig * T**4
+        net = J - Fv @ J                          # net radiative flux leaving each surface (kW/m2)
+        eqs = np.empty(N)
+        eqs[heater] = net[heater] - r * (sT4[heater] - J[heater])
+        eqs[load] = net[load] + U * (T - Tc)      # what the load absorbs equals U (T - Tc)
+        return np.concatenate((eqs, r * (sT4[load] - J[load]) + U * (T - Tc)))
+    return F, Fv, heater, load
+
+
+def start(N):
+    n_load = len(setup(N)[2])
+    return np.concatenate((np.full(N, sig * 1000.0**4), np.full(n_load, 900.0)))</code></pre><h2>Results</h2><p>Newton starts from a uniform guess and needs <strong>3 iterations</strong> for every mesh. The load surface temperature and absorbed flux:</p><ul><li><strong>N surfaces = 12</strong> — Unknowns 20; Mean load temperature 910.9 K; Absorbed flux 33.28 kW/m²</li><li><strong>N surfaces = 24</strong> — Unknowns 40; Mean load temperature 910.4 K; Absorbed flux 33.12 kW/m²</li><li><strong>N surfaces = 48</strong> — Unknowns 80; Mean load temperature 910.2 K; Absorbed flux 33.07 kW/m²</li><li><strong>N surfaces = 96</strong> — Unknowns 160; Mean load temperature 910.2 K; Absorbed flux 33.06 kW/m²</li></ul><figure><img src="https://raw.githubusercontent.com/JANANE-ALLAH/JANANE-ALLAH/main/medium/images/s07_fig_furnace.png" alt="Surface temperatures and radiosity around the furnace enclosure"><figcaption>Heaters at 1300 K (red) and load (blue) around the enclosure, with radiosity against black-body emission (N = 48 surfaces).</figcaption></figure><p><strong>An energy balance as a free check.</strong> At N = 48 the heaters emit 1 058.335 and the load absorbs 1 058.335 (kW/m² × surfaces): the ratio is 1.00000. Whenever the model has a conservation law, test it. It catches errors that mesh refinement cannot.</p><p><strong>Linearising the radiation.</strong> Replacing T⁴ by its tangent at 950 K gives a linear model solved in 2 Newton iterations (one to solve, one to confirm) and a load temperature of 910.61 K against 910.24 K for the full model. Here the loss in accuracy is small, 0.4 K, because the load runs within a narrow temperature band.</p><p><strong>Gradient descent.</strong> On the smallest case (N = 12, 20 unknowns) it needs <strong>1 307 iterations</strong>, against Newton's 3. Smaller than in other parts of this series: the dense coupling keeps the Jacobian reasonably conditioned.</p><h2>The linear system: when Gauss-Seidel and SOR misbehave</h2><p>Take the linearised model and solve it with the classical iterations.</p><p><strong>Coupled form (radiosities and temperatures together):</strong></p><ul><li><strong>N = 12</strong> — ρ Jacobi 0.9637; ρ Gauss-Seidel 0.9321; ω* (Young) 1.578; Jacobi 392; Gauss-Seidel 232; SOR(ω*) no convergence</li><li><strong>N = 24</strong> — ρ Jacobi 0.9637; ρ Gauss-Seidel 0.9319; ω* (Young) 1.578; Jacobi 394; Gauss-Seidel 232; SOR(ω*) no convergence</li><li><strong>N = 48</strong> — ρ Jacobi 0.9637; ρ Gauss-Seidel 0.9318; ω* (Young) 1.578; Jacobi 394; Gauss-Seidel 232; SOR(ω*) no convergence</li><li><strong>N = 96</strong> — ρ Jacobi 0.9637; ρ Gauss-Seidel 0.9318; ω* (Young) 1.578; Jacobi 394; Gauss-Seidel 232; SOR(ω*) no convergence</li></ul><p>Two things stand out. First, the iteration counts do <strong>not</strong> depend on N, which is the opposite of a PDE on a grid: a dense, long-range coupling does not worsen as the mesh is refined. Second, ρ_GS is not ρ_J² (0.9318 against 0.9287, close but not equal), and Young's ω* = 1.578 makes SOR <strong>diverge</strong>. Young's formula needs the matrix to be consistently ordered (property A); a dense, two-block system is not. Applying "the optimal ω" blindly is a classic mistake.</p><p><strong>Eliminate the temperatures analytically.</strong> Each load temperature can be written in terms of its radiosity. The remaining system has the radiosities only, and is much better conditioned:</p><ul><li><strong>N = 12</strong> — ρ Jacobi 0.4409; ρ Gauss-Seidel 0.2163; ω* 1.054; Jacobi 22; Gauss-Seidel 12; SOR(ω*) 10</li><li><strong>N = 48</strong> — ρ Jacobi 0.4411; ρ Gauss-Seidel 0.2171; ω* 1.054; Jacobi 22; Gauss-Seidel 12; SOR(ω*) 10</li><li><strong>N = 96</strong> — ρ Jacobi 0.4412; ρ Gauss-Seidel 0.2171; ω* 1.054; Jacobi 22; Gauss-Seidel 12; SOR(ω*) 10</li></ul><p>The spectral radius drops from 0.96 to 0.44 and all three methods converge in 10 to 22 iterations, again independently of N. <strong>Eliminating a block of unknowns by hand (a Schur complement) can matter more than the choice of iteration.</strong></p><h2>Full console output</h2><pre><code>--- Newton, N surfaces
+N= 12  unknowns=  20  Newton its=3  mean load temperature=910.9 K  absorbed flux=33.28 kW/m2
+N= 24  unknowns=  40  Newton its=3  mean load temperature=910.4 K  absorbed flux=33.12 kW/m2
+N= 48  unknowns=  80  Newton its=3  mean load temperature=910.2 K  absorbed flux=33.07 kW/m2
+N= 96  unknowns= 160  Newton its=3  mean load temperature=910.2 K  absorbed flux=33.06 kW/m2
+--- Energy balance (N=48): heater power versus load power per unit of circumference
+heaters emit 1058.335, load absorbs 1058.335 (units: kW/m2 x surfaces)  -&gt; ratio 1.00000
+--- Gradient descent, N=12 (cap 20 000)
+gradient iterations: 1307
+--- Linearised radiation (tangent at 950 K) versus full model, N=48
+linearised: Newton its=2, mean load T=910.61 K ; full: 910.24 K
+--- Linear system (J and T together): iterative methods?
+     N unknowns   rho_J  rho_GS  omega*  Jacobi     GS    SOR   (iterations; -1 = no convergence)
+    12       20  0.9637  0.9321   1.578     392    232     -1
+    24       40  0.9637  0.9319   1.578     394    232     -1
+    48       80  0.9637  0.9318   1.578     394    232     -1
+    96      160  0.9637  0.9318   1.578     394    232     -1
+--- Eliminate T analytically -&gt; J-only dense system
+     N unknowns   rho_J  rho_GS  omega*  Jacobi     GS    SOR   (iterations; -1 = no convergence)
+    12       12  0.4409  0.2163   1.054      22     12     10
+    24       24  0.4411  0.2169   1.054      22     12     10
+    48       48  0.4411  0.2171   1.054      22     12     10
+    96       96  0.4412  0.2171   1.054      22     12     10</code></pre><h2>What to remember</h2><ul><li>Radiation exchange in an enclosure gives a dense nonlinear system; Newton converges in 3 iterations whatever N.</li><li>A global energy balance (here 1.00000) is the best single verification of a radiation model.</li><li>Iterative methods on dense systems have mesh-independent iteration counts, but SOR with Young's ω* may fail when the matrix does not have the required structure.</li><li>Eliminating an auxiliary variable analytically can improve the convergence rate by far more than relaxation does.</li></ul><h2>Try it yourself</h2><ul><li>Put the heaters on two opposite sides and see how the load temperature profile changes.</li><li>Make the load emissivity different from the heater emissivity (so r varies by surface).</li><li>Add a refractory wall that reradiates all it receives (zero net flux) and examine the effect on the load.</li></ul></article></body></html>
