@@ -204,6 +204,7 @@ def bouton(typ, libelle, message, url):
 # puis chapitre 10 (TD10 GE : pas de temps CFL d'une conduite souple, relation de dispersion numerique).
 # puis chapitre 11 (TD11 GE : Euler explicite sur un ballon, stabilite absolue, ordre observe, oscillateur amorti).
 # 8 dec. 2026 (suite) : TP4 GE « refroidissement d'une paroi de four » (EDO non lineaire, Euler/RK4/Euler implicite) et son corrige MATLAB.
+# 8 dec. 2026 (fin) : TP5 GE « piece a mur chauffant » (Laplace 2D, solution manufacturee, bilan des flux) et son corrige MATLAB : les 5 TP GE sont en ligne.
 GE = "GE"
 MAJ_GE = u"8 déc. 2026"   # date de la derniere mise a jour des supports GE
 # Videos GE sur Drive : cle = chapitre, valeur = liste de (TP, url[, description]).
@@ -748,6 +749,7 @@ for icon, title, nums, blurb in PARTS:
 
 NB_TD_GE = sum(1 for n in CH for f in fichiers_ge(n) if f.startswith("3_") and "corrige" not in f.lower())
 NB_TP_GE = sum(1 for n in CH for f in fichiers_ge(n) if f.startswith("4_") and "corrige" not in f.lower())
+TP_GE_PREVUS = 5   # le Cycle GE a 5 TP (TP1 a TP5, pas de TP6) : sert a la phrase de suite
 NB_VIDEOS_GE = len(VIDEOS) + sum(len(v) for v in VIDEOS_GE.values())
 NB_JEUX_GE = sum(len(j[3]) for n in JEUX_GE for j in JEUX_GE[n])
 NB_POLY_GE = poly_pages(POLY_GE)
@@ -877,13 +879,20 @@ le contexte de ses TD et TP est celui de la LST GM : en GE, utilisez les énonc�
 </div>
 """
 
+def suite_ge():
+    """Fin de la note de mise a jour de la page GE : ce qui est en ligne, ce qui reste a venir."""
+    if DERNIER_GE != max(CH):
+        return "les modules suivants recevront leurs TD et TP GE au fur et à mesure."
+    if NB_TP_GE >= TP_GE_PREVUS:
+        return "tous les TD GE (%s) et les %s TP GE sont en ligne." % (NB_TD_GE, NB_TP_GE)
+    return "tous les TD GE (%s) sont en ligne, et les TP GE restants seront ajoutés au fur et à mesure." % NB_TD_GE
+
+
 valeurs_ge = {
     "intitule_ge": INTITULE_GE, "ch0": ch0, "poly_bouton": poly_bouton_ge, "nb_ch": str(len(CH)), "nb_pages": str(NB_PAGES),
     "nb_videos": str(NB_VIDEOS_GE), "nb_td": str(NB_TD_GE), "nb_tp": str(NB_TP_GE), "nb_jeux": str(NB_JEUX_GE), "tp_jeux": (lambda L: ", ".join(L[:-1]) + " et " + L[-1] if len(L) > 1 else "".join(L))([j[0] for n in sorted(JEUX_GE) for j in JEUX_GE[n]]) + " GE",
     "dernier": str(int(DERNIER_GE)) if DERNIER_GE else "0", "maj": MAJ_GE, "apprendre": apprendre,
-    # phrase de suite : tant que tous les chapitres n'ont pas leur TD GE, on annonce les modules suivants
-    "suite": ("tous les TD GE (%s) sont en ligne, et les TP GE restants seront ajoutés au fur et à mesure." % NB_TD_GE) if DERNIER_GE == max(CH)
-             else "les modules suivants recevront leurs TD et TP GE au fur et à mesure.",
+    "suite": suite_ge(),
     "programme": "\n".join(programme_ge), "jeux": section_jeux(JEUX_GE, "-ge"),
     "resultat": RESULTAT_GE, "licence": LICENCE_PIED,
 }

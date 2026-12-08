@@ -19,7 +19,7 @@ par différences finies (conduction, convection), **équations différentielles 
 <tr>
 <td align="center" width="20%"><b>📚 12 modules</b><br><sub>144 pages de cours</sub></td>
 <td align="center" width="20%"><b>🎥 15 vidéos</b><br><sub>cours et TP GE</sub></td>
-<td align="center" width="20%"><b>⚡ 11 TD · 4 TP GE</b><br><sub>jusqu'au chapitre 11</sub></td>
+<td align="center" width="20%"><b>⚡ 11 TD · 5 TP GE</b><br><sub>jusqu'au chapitre 11</sub></td>
 <td align="center" width="20%"><b>🎮 16 jeux</b><br><sub>TP1, TP2 et TP3 GE</sub></td>
 <td align="center" width="20%"><b>⏱️ 48 h</b><br><sub>5 TP MATLAB</sub></td>
 </tr>
@@ -39,7 +39,7 @@ linéaires**, **équations aux dérivées partielles** par différences finies, 
 
 > ⚡ **Ce qui est propre au Cycle GE** : le cours (PDF et vidéos) est le même que celui de la LST Génie Mécanique ;
 > les **TD**, les **TP** et les **jeux** sont écrits dans un contexte énergétique (bâtiments, fours, réseaux de chaleur).
-> Mise à jour du 8 déc. 2026 : **jusqu'au chapitre 11** ; tous les TD GE (11) sont en ligne, et les TP GE restants seront ajoutés au fur et à mesure.
+> Mise à jour du 8 déc. 2026 : **jusqu'au chapitre 11** ; tous les TD GE (11) et les 5 TP GE sont en ligne.
 
 #### Ce que vous apprendrez
 
@@ -185,6 +185,8 @@ Discrétisation 2D complète (Dirichlet puis Neumann), validation sur un cas tes
 [![📄 Cours 11 pages](https://img.shields.io/badge/%F0%9F%93%84%20Cours-11%20pages-0056D2?style=for-the-badge)](methodes-numeriques/Chapitre_09_Laplace_Poisson_advection/1_Cours_chapitre_09.pdf)
 [![▶ Vidéo cours](https://img.shields.io/badge/%E2%96%B6%20Vid%C3%A9o-cours-E67E22?style=for-the-badge)](https://drive.google.com/file/d/1YinQ_oHGrndBm2nsGVBWTBDI62pUBbBE/view)
 [![⚡ TD GE énoncé](https://img.shields.io/badge/%E2%9A%A1%20TD%20GE-%C3%A9nonc%C3%A9-6A4C93?style=for-the-badge)](methodes-numeriques/Chapitre_09_Laplace_Poisson_advection/GE/3_TD09_GE_enonce.pdf)
+[![⚡ TP5 GE énoncé](https://img.shields.io/badge/%E2%9A%A1%20TP5%20GE-%C3%A9nonc%C3%A9-C1121F?style=for-the-badge)](methodes-numeriques/Chapitre_09_Laplace_Poisson_advection/GE/4_TP5_GE_enonce.pdf)
+[![✅ TP5 GE corrigé MATLAB](https://img.shields.io/badge/%E2%9C%85%20TP5%20GE-corrig%C3%A9%20MATLAB-2E7D32?style=for-the-badge)](methodes-numeriques/Chapitre_09_Laplace_Poisson_advection/GE/4_TP5_GE_corrige_scripts_MATLAB.zip)
 
 #### Module 10 · Équation des ondes
 
