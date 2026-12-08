@@ -18,7 +18,7 @@ par différences finies (conduction, convection), **équations différentielles 
 <table>
 <tr>
 <td align="center" width="20%"><b>📚 12 modules</b><br><sub>144 pages de cours</sub></td>
-<td align="center" width="20%"><b>🎥 16 vidéos</b><br><sub>cours et TP GE</sub></td>
+<td align="center" width="20%"><b>🎥 17 vidéos</b><br><sub>cours et TP GE</sub></td>
 <td align="center" width="20%"><b>⚡ 11 TD · 5 TP GE</b><br><sub>jusqu'au chapitre 11</sub></td>
 <td align="center" width="20%"><b>🎮 16 jeux</b><br><sub>TP1, TP2 et TP3 GE</sub></td>
 <td align="center" width="20%"><b>⏱️ 48 h</b><br><sub>5 TP MATLAB</sub></td>
@@ -187,6 +187,7 @@ Discrétisation 2D complète (Dirichlet puis Neumann), validation sur un cas tes
 [![⚡ TD GE énoncé](https://img.shields.io/badge/%E2%9A%A1%20TD%20GE-%C3%A9nonc%C3%A9-6A4C93?style=for-the-badge)](methodes-numeriques/Chapitre_09_Laplace_Poisson_advection/GE/3_TD09_GE_enonce.pdf)
 [![⚡ TP5 GE énoncé](https://img.shields.io/badge/%E2%9A%A1%20TP5%20GE-%C3%A9nonc%C3%A9-C1121F?style=for-the-badge)](methodes-numeriques/Chapitre_09_Laplace_Poisson_advection/GE/4_TP5_GE_enonce.pdf)
 [![✅ TP5 GE corrigé MATLAB](https://img.shields.io/badge/%E2%9C%85%20TP5%20GE-corrig%C3%A9%20MATLAB-2E7D32?style=for-the-badge)](methodes-numeriques/Chapitre_09_Laplace_Poisson_advection/GE/4_TP5_GE_corrige_scripts_MATLAB.zip)
+[![▶ Vidéo GE TP5 · programmation](https://img.shields.io/badge/%E2%96%B6%20Vid%C3%A9o%20GE-TP5%20%C2%B7%20programmation-E67E22?style=for-the-badge)](https://drive.google.com/file/d/1K0UmIunhWMD9pSR2YyWCIMh7BIv7wY7X/view)
 
 #### Module 10 · Équation des ondes
 

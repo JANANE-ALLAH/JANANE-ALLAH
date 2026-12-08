@@ -216,6 +216,8 @@ VIDEOS_GE = {
  "03": [("TP2", "https://drive.google.com/file/d/1pxjMcqifEjZVbGEjYPjbjyaYpnnEdPBp/view", "programmation")],
  # TP3 GE (2 dec. 2026) : Newton sur la boucle de chauffage ; acces restreint verifie (401 anonyme)
  "04": [("TP3", "https://drive.google.com/file/d/1HmHVdk-J-eXHMI953jD8V_HByD0iJ7lu/view", "programmation")],
+ # TP5 GE (8 dec. 2026) : Poisson 2D, piece a mur chauffant ; acces restreint verifie (401 anonyme, telechargement renvoye vers la connexion)
+ "09": [("TP5", "https://drive.google.com/file/d/1K0UmIunhWMD9pSR2YyWCIMh7BIv7wY7X/view", "programmation")],
  # TP4 GE (8 dec. 2026) : paroi de four, EDO non lineaire ; acces restreint verifie (401 anonyme, telechargement renvoye vers la connexion)
  "11": [("TP4", "https://drive.google.com/file/d/16BH-99K03-5nDoDiIQRWCrUBqYVzKxJw/view", "programmation")],
 }
