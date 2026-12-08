@@ -211,6 +211,7 @@ L'évolution temporelle des systèmes à nombre fini de degrés de liberté : os
 [![🔬 TP4 énoncé](https://img.shields.io/badge/%F0%9F%94%AC%20TP4-%C3%A9nonc%C3%A9-C1121F?style=for-the-badge)](methodes-numeriques/Chapitre_11_EDO_Euler_Runge_Kutta/4_TP4_enonce.pdf)
 [![🔬 TP6 énoncé](https://img.shields.io/badge/%F0%9F%94%AC%20TP6-%C3%A9nonc%C3%A9-C1121F?style=for-the-badge)](methodes-numeriques/Chapitre_11_EDO_Euler_Runge_Kutta/4_TP6_enonce.pdf)
 [![✅ TP4 corrigé MATLAB](https://img.shields.io/badge/%E2%9C%85%20TP4-corrig%C3%A9%20MATLAB-2E7D32?style=for-the-badge)](methodes-numeriques/Chapitre_11_EDO_Euler_Runge_Kutta/4_TP4_corrige_scripts_MATLAB.zip)
+[![✅ TP6 corrigé détaillé](https://img.shields.io/badge/%E2%9C%85%20TP6-corrig%C3%A9%20d%C3%A9taill%C3%A9-2E7D32?style=for-the-badge)](methodes-numeriques/Chapitre_11_EDO_Euler_Runge_Kutta/4_TP6_corrige_detaille.pdf)
 [![✅ TP6 corrigé MATLAB](https://img.shields.io/badge/%E2%9C%85%20TP6-corrig%C3%A9%20MATLAB-2E7D32?style=for-the-badge)](methodes-numeriques/Chapitre_11_EDO_Euler_Runge_Kutta/4_TP6_corrige_scripts_MATLAB.zip)
 [![▶ Vidéo cours](https://img.shields.io/badge/%E2%96%B6%20Vid%C3%A9o-cours-E67E22?style=for-the-badge)](https://drive.google.com/file/d/1OZqZkwXP--N1ZcmgipRbnzRsleo4AnD8/view)
 [![▶ Vidéo TP4](https://img.shields.io/badge/%E2%96%B6%20Vid%C3%A9o-TP4-E67E22?style=for-the-badge)](https://drive.google.com/file/d/1GeBDuM-bsHzrqXIGovBEPhuHptdbIkzp/view)
@@ -342,7 +343,7 @@ cours/methodes-numeriques/
 ```
 
 Dans chaque dossier : `1_Cours_chapitre_XX.pdf`, `3_TDXX_enonce.pdf`, `4_TPX_enonce.pdf`,
-et, quand il existe, `4_TPX_corrige_...` (corrigé librement téléchargeable).
+et, quand ils existent, `4_TPX_corrige_scripts_MATLAB.zip` (scripts) et `4_TPX_corrige_detaille.pdf` (corrigé détaillé), librement téléchargeables.
 Sujets d'examen dans `Examens/` : `examen_<partie1|partie2|mixte>_AAAA_AAAA_sujetX.pdf`,
 `examen_preparation_N_AAAA_AAAA.pdf`.
 

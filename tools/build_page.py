@@ -176,7 +176,8 @@ def ressources(num):
     out += [("td", "📝 TD", "énoncé", chemin(f)) for f in fs if f.startswith("3_") and "corrige" not in f.lower()]
     out += [("tp", "🔬 " + f.split("_")[1], "énoncé", chemin(f))
             for f in fs if f.startswith("4_") and "corrige" not in f.lower()]
-    out += [("corrige", "✅ " + f.split("_")[1], "corrigé MATLAB" if f.lower().endswith(".zip") else "corrigé",
+    out += [("corrige", "✅ " + f.split("_")[1],
+             "corrigé MATLAB" if f.lower().endswith(".zip") else ("corrigé détaillé" if "detaille" in f.lower() else "corrigé"),
              chemin(f)) for f in fs if "corrige" in f.lower()]
     if num in VIDEOS:
         out.append(("video", "▶ Vidéo", "cours", VIDEOS[num]))
@@ -306,7 +307,7 @@ if os.path.isfile(os.path.join(ROOT, B, POLY)):
 NB_PAGES = sum(c[2] for c in CH.values())
 NB_TD = sum(1 for n in CH for f in fichiers(n) if f.startswith("3_") and "corrige" not in f.lower())
 NB_TP = sum(1 for n in CH for f in fichiers(n) if f.startswith("4_") and "corrige" not in f.lower())
-NB_CORRIGES = sum(1 for n in CH for f in fichiers(n) if "corrige" in f.lower())
+NB_CORRIGES = sum(1 for n in CH for f in fichiers(n) if "corrige" in f.lower() and f.lower().endswith(".zip"))   # corriges en scripts (les corriges detailles en PDF ne comptent pas ici)
 NB_VIDEOS = len(VIDEOS) + sum(len(videos_tp(n)) for n in CH)   # page LST GM (les videos GE sont sur la page GE)
 
 # Ce que vous apprendrez, competences (etiquettes), questions frequentes
@@ -580,7 +581,7 @@ cours/methodes-numeriques/
 ```
 
 Dans chaque dossier : `1_Cours_chapitre_XX.pdf`, `3_TDXX_enonce.pdf`, `4_TPX_enonce.pdf`,
-et, quand il existe, `4_TPX_corrige_...` (corrigé librement téléchargeable).
+et, quand ils existent, `4_TPX_corrige_scripts_MATLAB.zip` (scripts) et `4_TPX_corrige_detaille.pdf` (corrigé détaillé), librement téléchargeables.
 Sujets d'examen dans `Examens/` : `examen_<partie1|partie2|mixte>_AAAA_AAAA_sujetX.pdf`,
 `examen_preparation_N_AAAA_AAAA.pdf`.
 
