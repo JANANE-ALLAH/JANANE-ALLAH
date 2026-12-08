@@ -202,6 +202,7 @@ def bouton(typ, libelle, message, url):
 # puis chapitre 8 (TD08 GE : pas de temps FTCS en 1D/2D/3D, mode propre, cout d'un maillage 3D).
 # puis chapitre 9 (TD09 GE : Peclet de maille, comptage des inconnues de Poisson, solution manufacturee).
 # puis chapitre 10 (TD10 GE : pas de temps CFL d'une conduite souple, relation de dispersion numerique).
+# puis chapitre 11 (TD11 GE : Euler explicite sur un ballon, stabilite absolue, ordre observe, oscillateur amorti).
 GE = "GE"
 MAJ_GE = u"8 déc. 2026"   # date de la derniere mise a jour des supports GE
 # Videos GE sur Drive : cle = chapitre, valeur = liste de (TP, url[, description]).
@@ -792,7 +793,7 @@ linéaires**, **équations aux dérivées partielles** par différences finies, 
 
 > ⚡ **Ce qui est propre au Cycle GE** : le cours (PDF et vidéos) est le même que celui de la LST Génie Mécanique ;
 > les **TD**, les **TP** et les **jeux** sont écrits dans un contexte énergétique (bâtiments, fours, réseaux de chaleur).
-> Mise à jour du %(maj)s : **jusqu'au chapitre %(dernier)s** ; les modules suivants recevront leurs TD et TP GE au fur et à mesure.
+> Mise à jour du %(maj)s : **jusqu'au chapitre %(dernier)s** ; %(suite)s
 
 #### Ce que vous apprendrez
 
@@ -879,6 +880,9 @@ valeurs_ge = {
     "intitule_ge": INTITULE_GE, "ch0": ch0, "poly_bouton": poly_bouton_ge, "nb_ch": str(len(CH)), "nb_pages": str(NB_PAGES),
     "nb_videos": str(NB_VIDEOS_GE), "nb_td": str(NB_TD_GE), "nb_tp": str(NB_TP_GE), "nb_jeux": str(NB_JEUX_GE), "tp_jeux": (lambda L: ", ".join(L[:-1]) + " et " + L[-1] if len(L) > 1 else "".join(L))([j[0] for n in sorted(JEUX_GE) for j in JEUX_GE[n]]) + " GE",
     "dernier": str(int(DERNIER_GE)) if DERNIER_GE else "0", "maj": MAJ_GE, "apprendre": apprendre,
+    # phrase de suite : tant que tous les chapitres n'ont pas leur TD GE, on annonce les modules suivants
+    "suite": ("tous les TD GE (%s) sont en ligne, et les TP GE restants seront ajoutés au fur et à mesure." % NB_TD_GE) if DERNIER_GE == max(CH)
+             else "les modules suivants recevront leurs TD et TP GE au fur et à mesure.",
     "programme": "\n".join(programme_ge), "jeux": section_jeux(JEUX_GE, "-ge"),
     "resultat": RESULTAT_GE, "licence": LICENCE_PIED,
 }
