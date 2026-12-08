@@ -198,6 +198,7 @@ def bouton(typ, libelle, message, url):
 # 2 dec. 2026 : chapitre 4 (TD04 GE, TP3 GE « boucle de chauffage » et son corrige MATLAB),
 # puis chapitre 5 (TD05 GE : classification des EDP, scenarios energetiques, Hadamard),
 # 8 dec. 2026 : chapitre 6 (TD06 GE : schema decentre d'ordre 2, ordre numerique, ailette a bout isole).
+# puis chapitre 7 (TD07 GE : pas de temps stable FTCS, schema saute-mouton, Lax-Richtmyer).
 GE = "GE"
 MAJ_GE = u"8 déc. 2026"   # date de la derniere mise a jour des supports GE
 # Videos GE sur Drive : cle = chapitre, valeur = liste de (TP, url[, description]).
