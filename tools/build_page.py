@@ -201,6 +201,7 @@ def bouton(typ, libelle, message, url):
 # puis chapitre 7 (TD07 GE : pas de temps stable FTCS, schema saute-mouton, Lax-Richtmyer).
 # puis chapitre 8 (TD08 GE : pas de temps FTCS en 1D/2D/3D, mode propre, cout d'un maillage 3D).
 # puis chapitre 9 (TD09 GE : Peclet de maille, comptage des inconnues de Poisson, solution manufacturee).
+# puis chapitre 10 (TD10 GE : pas de temps CFL d'une conduite souple, relation de dispersion numerique).
 GE = "GE"
 MAJ_GE = u"8 déc. 2026"   # date de la derniere mise a jour des supports GE
 # Videos GE sur Drive : cle = chapitre, valeur = liste de (TP, url[, description]).
