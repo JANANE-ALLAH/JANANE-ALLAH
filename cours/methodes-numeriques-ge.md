@@ -19,7 +19,7 @@ par différences finies (conduction, convection), **équations différentielles 
 <tr>
 <td align="center" width="20%"><b>📚 12 modules</b><br><sub>144 pages de cours</sub></td>
 <td align="center" width="20%"><b>🎥 15 vidéos</b><br><sub>cours et TP GE</sub></td>
-<td align="center" width="20%"><b>⚡ 11 TD · 3 TP GE</b><br><sub>jusqu'au chapitre 11</sub></td>
+<td align="center" width="20%"><b>⚡ 11 TD · 4 TP GE</b><br><sub>jusqu'au chapitre 11</sub></td>
 <td align="center" width="20%"><b>🎮 16 jeux</b><br><sub>TP1, TP2 et TP3 GE</sub></td>
 <td align="center" width="20%"><b>⏱️ 48 h</b><br><sub>5 TP MATLAB</sub></td>
 </tr>
@@ -209,6 +209,8 @@ L'évolution temporelle des systèmes à nombre fini de degrés de liberté : os
 [![📄 Cours 14 pages](https://img.shields.io/badge/%F0%9F%93%84%20Cours-14%20pages-0056D2?style=for-the-badge)](methodes-numeriques/Chapitre_11_EDO_Euler_Runge_Kutta/1_Cours_chapitre_11.pdf)
 [![▶ Vidéo cours](https://img.shields.io/badge/%E2%96%B6%20Vid%C3%A9o-cours-E67E22?style=for-the-badge)](https://drive.google.com/file/d/1OZqZkwXP--N1ZcmgipRbnzRsleo4AnD8/view)
 [![⚡ TD GE énoncé](https://img.shields.io/badge/%E2%9A%A1%20TD%20GE-%C3%A9nonc%C3%A9-6A4C93?style=for-the-badge)](methodes-numeriques/Chapitre_11_EDO_Euler_Runge_Kutta/GE/3_TD11_GE_enonce.pdf)
+[![⚡ TP4 GE énoncé](https://img.shields.io/badge/%E2%9A%A1%20TP4%20GE-%C3%A9nonc%C3%A9-C1121F?style=for-the-badge)](methodes-numeriques/Chapitre_11_EDO_Euler_Runge_Kutta/GE/4_TP4_GE_enonce.pdf)
+[![✅ TP4 GE corrigé MATLAB](https://img.shields.io/badge/%E2%9C%85%20TP4%20GE-corrig%C3%A9%20MATLAB-2E7D32?style=for-the-badge)](methodes-numeriques/Chapitre_11_EDO_Euler_Runge_Kutta/GE/4_TP4_GE_corrige_scripts_MATLAB.zip)
 
 ---
 

@@ -203,6 +203,7 @@ def bouton(typ, libelle, message, url):
 # puis chapitre 9 (TD09 GE : Peclet de maille, comptage des inconnues de Poisson, solution manufacturee).
 # puis chapitre 10 (TD10 GE : pas de temps CFL d'une conduite souple, relation de dispersion numerique).
 # puis chapitre 11 (TD11 GE : Euler explicite sur un ballon, stabilite absolue, ordre observe, oscillateur amorti).
+# 8 dec. 2026 (suite) : TP4 GE « refroidissement d'une paroi de four » (EDO non lineaire, Euler/RK4/Euler implicite) et son corrige MATLAB.
 GE = "GE"
 MAJ_GE = u"8 déc. 2026"   # date de la derniere mise a jour des supports GE
 # Videos GE sur Drive : cle = chapitre, valeur = liste de (TP, url[, description]).
