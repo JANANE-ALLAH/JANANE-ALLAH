@@ -1,0 +1,113 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Numerical Methods for Fluid and Structural Engineers — Part 5: Pressurising a Porous Bed With Gas</title></head><body><article><h1>Numerical Methods for Fluid and Structural Engineers — Part 5: Pressurising a Porous Bed With Gas</h1><p><em>When the diffusivity is the pressure itself, a bed fed at 6 bar fills about five times faster than the linear theory says.</em></p><h3>The engineering question</h3><p>A 0.5 m packed bed, initially at 1 bar, is suddenly connected to a higher pressure. How long does filling take? This is the situation of adsorption columns, filters and gas storage.</p><h3>Physical and mathematical model</h3><p>Mass conservation, Darcy's law and an ideal isothermal gas give, with P = p/p0:</p><pre><code>P_t = ( P P_x )_x ,   P(0,t) = Pin ,   outlet closed or P = 1</code></pre><p>The time scale here is tau = 3.15 s. The diffusivity is P: the higher the pressure, the faster it spreads. The linear theory freezes it at 1.</p><h3>Numerical model</h3><p>Conservative form with mid-point pressures, implicit Euler, an analytic tridiagonal Jacobian.</p><h3>Results</h3><p><strong>Validation.</strong> With an open outlet the steady state is P = sqrt(Pin² - (Pin² - 1) x). The computed error is at round-off level for any mesh, because this scheme reproduces a solution with linear P² exactly.</p><p><strong>Filling time</strong> (95 % of the final stored gas, closed outlet):</p><ul><li><strong>Inlet pressure ratio = linear theory</strong> — Time (s) 3.56; Speed-up over linear theory 1</li><li><strong>Inlet pressure ratio = 1.05</strong> — Time (s) 3.42; Speed-up over linear theory 1.04</li><li><strong>Inlet pressure ratio = 3</strong> — Time (s) 1.37; Speed-up over linear theory 2.60</li><li><strong>Inlet pressure ratio = 6</strong> — Time (s) 0.72; Speed-up over linear theory 4.96</li></ul><p>The linear estimate is good for small pressure steps and wrong by a factor of five at Pin = 6. The profiles also differ: the real front is sharper and advances further.</p><p><strong>Newton</strong> takes 2 to 4 iterations per step (1 on average once a large pressure step has nearly reached steady state). <strong>Gradient descent</strong> on one step with 20 unknowns: for Pin = 6 it needs 133 iterations at dt = 0.0005, 9 112 at 0.005, and fails at 0.05.</p><h3>Linear step: iterative methods</h3><ul><li><strong>dt / h² = 125</strong> — Jacobi 2 529; Gauss-Seidel 1 254; SOR 100</li><li><strong>dt / h² = 12.5</strong> — Jacobi 405; Gauss-Seidel 205; SOR 50</li><li><strong>dt / h² = 1.25</strong> — Jacobi 54; Gauss-Seidel 31; SOR 21</li></ul><figure><img src="https://raw.githubusercontent.com/JANANE-ALLAH/JANANE-ALLAH/main/medium/images/gm05_fig.png"></figure><h3>The Python code</h3><p>The script imports a small toolbox (Newton-Raphson, gradient descent, Jacobi, Gauss-Seidel, SOR), presented with its code in Part 0 of my energy series (link at the end). Here is the model:</p><pre><code>&quot;&quot;&quot;Part 5 - Pressurising a porous bed with gas: diffusion whose diffusivity is the pressure itself.&quot;&quot;&quot;
+import numpy as np
+from mntools import *
+
+Lb, phi, perm = 0.5, 0.35, 5e-12          # bed length (m), porosity, permeability (m2)
+mu, p0 = 1.8e-5, 1e5                      # gas viscosity (Pa s), initial pressure (Pa)
+tau = phi * mu * Lb**2 / (perm * p0)      # time scale (s)
+
+
+def step(Pn, Pin, dt, closed=False, theta=1.0, linear=False):
+    &quot;&quot;&quot;One theta-scheme step for dP/dt = d/dx(P dP/dx), dimensionless, P(0)=Pin, outlet P=1 or closed.&quot;&quot;&quot;
+    N = len(Pn) if closed else len(Pn) + 1
+    h = 1.0 / N
+
+    def parts(P):
+        full = np.concatenate(([Pin], P, [P[-2]] if closed else [1.0]))
+        mid = np.ones(len(full) - 1) if linear else 0.5 * (full[1:] + full[:-1])
+        return full, mid
+
+    def op(P):
+        full, mid = parts(P)
+        q = mid * np.diff(full) / h
+        return np.diff(q) / h
+
+    old = Pn + (1 - theta) * dt * op(Pn)
+
+    def F(P):
+        return P - theta * dt * op(P) - old
+
+    def J(P):
+        n = len(P)
+        full, mid = parts(P)
+        d = np.diff(full)
+        s = 0.0 if linear else 0.5
+        A = np.zeros((n, n))
+        for i in range(n):
+            left, right = i, i + 1             # faces of node i+1
+            dq_r_dP, dq_r_dQ = -mid[right] + s * d[right], mid[right] + s * d[right]
+            dq_l_dM, dq_l_dP = -mid[left] + s * d[left], mid[left] + s * d[left]
+            A[i, i] += dq_r_dP - dq_l_dP
+            if i + 1 &lt; n:
+                A[i, i + 1] += dq_r_dQ
+            elif closed:
+                A[i, i - 1] += dq_r_dQ
+            if i &gt; 0:
+                A[i, i - 1] -= dq_l_dM
+        return np.eye(n) - theta * dt / h**2 * A
+    return F, J
+
+
+def march(N, Pin, dt, T, closed=False, linear=False, theta=1.0, ramp=0.0):
+    n = N if closed else N - 1
+    P = np.ones(n)
+    its, t, hist = [], 0.0, []
+    for _ in range(int(round(T / dt))):
+        t += dt
+        inlet = Pin if ramp == 0 else 1 + (Pin - 1) * (1 - np.exp(-t / ramp))
+        F, J = step(P, inlet, dt, closed, theta, linear)
+        P, it, _ = newton(F, P, tol=1e-10, J=J)
+        its.append(max(it, 0))
+        hist.append((t, P.copy()))
+    return P, its, hist
+
+
+def t95(Pin, linear=False, closed=True, N=50, dt=0.0005):
+    &quot;&quot;&quot;Time to store 95 % of the final gas mass in a bed with a closed outlet.&quot;&quot;&quot;
+    P = np.ones(N)
+    t = 0.0
+    while True:
+        F, J = step(P, Pin, dt, closed, 1.0, linear)
+        P, _, _ = newton(F, P, tol=1e-9, J=J)
+        t += dt
+        full = np.concatenate(([Pin], P))
+        stored = (np.sum(full) - 0.5 * (full[0] + full[-1])) / N - 1
+        if stored &gt;= 0.95 * (Pin - 1):
+            return t</code></pre><h3>Full console output</h3><pre><code>time scale tau = phi mu L^2 / (k p0) = 3.150 s
+--- Steady state with an open outlet: P = sqrt(Pin^2 - (Pin^2-1) x)
+Pin=1.05 N= 10  max error = 8.75e-12
+Pin=1.05 N= 20  max error = 8.11e-12
+Pin=1.05 N= 40  max error = 7.95e-12
+Pin=3.00 N= 10  max error = 8.44e-15
+Pin=3.00 N= 20  max error = 7.55e-15
+Pin=3.00 N= 40  max error = 7.55e-15
+Pin=6.00 N= 10  max error = 4.44e-16
+Pin=6.00 N= 20  max error = 4.44e-16
+Pin=6.00 N= 40  max error = 4.44e-16
+--- Time to reach 95 % of the final stored gas (closed outlet)
+linear theory (P frozen at 1 in the diffusivity): t95 = 1.130 tau = 3.559 s
+Pin=1.05  t95 = 1.085 tau =  3.419 s   speed-up versus linear = 1.04   (mean pressure (1+Pin)/2 = 1.025)
+Pin=3.00  t95 = 0.435 tau =  1.369 s   speed-up versus linear = 2.60   (mean pressure (1+Pin)/2 = 2.000)
+Pin=6.00  t95 = 0.228 tau =  0.718 s   speed-up versus linear = 4.96   (mean pressure (1+Pin)/2 = 3.500)
+--- Newton iterations per step and inlet pressure (N=50, closed outlet)
+Pin= 1.05 dt=0.001  mean Newton its = 2.25
+Pin= 1.05 dt=0.05   mean Newton its = 2.30
+Pin= 3.00 dt=0.001  mean Newton its = 3.15
+Pin= 3.00 dt=0.05   mean Newton its = 3.10
+Pin= 6.00 dt=0.001  mean Newton its = 3.30
+Pin= 6.00 dt=0.05   mean Newton its = 2.25
+Pin=20.00 dt=0.001  mean Newton its = 3.80
+Pin=20.00 dt=0.05   mean Newton its = 1.25
+--- One implicit step from the initial state (N=20): Newton versus gradient descent
+Pin=  3 dt=0.05    Newton its=5   gradient its=-1
+Pin=  3 dt=0.005   Newton its=5   gradient its=2292
+Pin=  3 dt=0.0005  Newton its=3   gradient its=43
+Pin=  6 dt=0.05    Newton its=6   gradient its=-1
+Pin=  6 dt=0.005   Newton its=6   gradient its=9112
+Pin=  6 dt=0.0005  Newton its=4   gradient its=133
+--- Linear step (N = 50): Jacobi, Gauss-Seidel, SOR versus the time step
+   dt# unknowns   rho_J  rho_GS  omega*  Jacobi     GS    SOR   (iterations; -1 = no convergence)
+     0       49  0.9941  0.9881   1.804    2529   1254    100
+     1       49  0.9596  0.9209   1.561     405    205     50
+     2       49  0.7129  0.5082   1.176      54     31     21
+dt# 0, 1, 2 = 0.05, 0.005, 0.0005  (dt/h^2 = 125, 12.5, 1.25)</code></pre><h3>What to remember</h3><ul><li>Gas pressurisation is nonlinear diffusion: linearise only for small pressure differences.</li><li>Use a conservative scheme; it can reproduce exact steady states.</li><li>Large time steps are cheap for Newton and very expensive for gradient descent.</li></ul><h3>Try it yourself</h3><ul><li>Ramp the inlet pressure instead of opening it suddenly.</li><li>Start from a partly pressurised bed and compare the filling times.</li></ul><p>The toolbox: https://medium.com/@M.janane_allah/numerical-methods-for-energy-and-mechanical-engineers-part-0-the-toolbox-9717d1d9ed4c</p></article></body></html>

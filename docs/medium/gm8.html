@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Numerical Methods for Fluid and Structural Engineers — Part 8: A Laterally Loaded Pile in Yielding Soil</title></head><body><article><h1>Numerical Methods for Fluid and Structural Engineers — Part 8: A Laterally Loaded Pile in Yielding Soil</h1><p><em>At 95 % of the limit load the pile head moves 5.6 times more than the linear soil model predicts.</em></p><h3>The engineering question</h3><p>A pile (8 m, E I = 8e7 N.m²) supporting a wind-loaded structure receives a horizontal force H at ground level. How much does the head move and where is the bending moment largest?</p><h3>Physical and mathematical model</h3><p>A beam on independent nonlinear springs (p-y curves). The soil is linear at first and saturates:</p><pre><code>E I y&#x27;&#x27;&#x27;&#x27; + p(y) = 0 ,   p(y) = pu tanh(K y / pu)</code></pre><p>K = 15 MN/m², pu = 120 kN/m, free head with shear H, free toe. Equilibrium of a rigid pile in fully yielded soil gives the limit load (sqrt(2) - 1) pu L = 397.6 kN.</p><h3>Numerical model</h3><p>The stiffness matrix comes from the discrete bending energy, so the free ends are automatic. The Jacobian is pentadiagonal.</p><h3>Results</h3><p><strong>Linear soil.</strong> The head deflection for 50 kN is within 0.15 % of the long-pile formula 2 H beta / K from 40 cells on. The remaining gap is not a mesh error only: the formula assumes an infinitely long pile.</p><p><strong>Yielding soil</strong> (N = 80):</p><ul><li><strong>H / Hlim = 0.4</strong> — Head (mm) 12.6; Ratio to linear 1.28; Max moment (kN.m) 130; Depth (m) 1.8; Yielded length (m) 0.9</li><li><strong>H / Hlim = 0.6</strong> — Head (mm) 27.8; Ratio to linear 1.87; Max moment (kN.m) 244; Depth (m) 2.1; Yielded length (m) 2.1</li><li><strong>H / Hlim = 0.8</strong> — Head (mm) 64.6; Ratio to linear 3.27; Max moment (kN.m) 422; Depth (m) 2.7; Yielded length (m) 3.4</li><li><strong>H / Hlim = 0.95</strong> — Head (mm) 130.7; Ratio to linear 5.58; Max moment (kN.m) 595; Depth (m) 3.1; Yielded length (m) 5.8</li></ul><p>As the upper soil yields, the pile looks for resistance deeper and the maximum moment moves down.</p><p><strong>Newton</strong> converges from y = 0 in 5 to 8 iterations, even at 95 % of the limit: load stepping is not needed for convergence here, only to draw the load-deflection curve. <strong>Gradient descent</strong> fails even with 9 unknowns.</p><h3>The linear system</h3><p>Point Jacobi diverges (spectral radius about 1.65): the fourth-order operator is not diagonally dominant. Gauss-Seidel converges, but needs 233, 3 795 and 64 588 sweeps for 9, 17 and 33 unknowns. Use a banded direct solver.</p><figure><img src="https://raw.githubusercontent.com/JANANE-ALLAH/JANANE-ALLAH/main/medium/images/gm08_fig.png"></figure><h3>The Python code</h3><p>The script imports a small toolbox (Newton-Raphson, gradient descent, Jacobi, Gauss-Seidel, SOR), presented with its code in Part 0 of my energy series (link at the end). Here is the model:</p><pre><code>&quot;&quot;&quot;Part 8 - A laterally loaded pile in a soil that yields: beam on a nonlinear foundation.&quot;&quot;&quot;
+import numpy as np
+from mntools import *
+
+EI, Lp = 8e7, 8.0                 # pile bending stiffness (N m2), embedded length (m)
+Ks, pu = 1.5e7, 1.2e5             # initial soil stiffness (N/m2), ultimate soil reaction (N/m)
+Hlim = (np.sqrt(2) - 1) * pu * Lp
+
+
+def matrices(N, L=Lp):
+    &quot;&quot;&quot;Bending stiffness from the discrete energy (free ends come out naturally) and nodal lengths.&quot;&quot;&quot;
+    h = L / N
+    C = np.zeros((N - 1, N + 1))
+    for i in range(N - 1):
+        C[i, i:i + 3] = (1, -2, 1)
+    C /= h**2
+    K = EI * h * C.T @ C
+    ell = np.full(N + 1, h)
+    ell[[0, -1]] = h / 2
+    return K, ell, h
+
+
+def problem(N, H, L=Lp, linear=False):
+    K, ell, h = matrices(N, L)
+    f = np.zeros(N + 1)
+    f[0] = H
+    if linear:
+        F = lambda y: K @ y + ell * Ks * y - f
+        J = lambda y: K + np.diag(ell * Ks)
+    else:
+        F = lambda y: K @ y + ell * pu * np.tanh(Ks * y / pu) - f
+        J = lambda y: K + np.diag(ell * Ks / np.cosh(np.minimum(np.abs(Ks * y / pu), 300))**2)
+    return F, J, h
+
+
+def moment(y, h):
+    return EI * (y[:-2] - 2 * y[1:-1] + y[2:]) / h**2
+
+
+beta = (Ks / (4 * EI))**0.25</code></pre><h3>Full console output</h3><pre><code>beta L = 3.72 ; rigid-pile limit load H_lim = (sqrt2-1) pu L = 397.6 kN
+--- Linear soil: head deflection against the long-pile solution 2 H beta / k
+N=  20  y_head = 3.0776 mm   long pile: 3.1020 mm   gap = 0.786 %
+N=  40  y_head = 3.0978 mm   long pile: 3.1020 mm   gap = 0.137 %
+N=  80  y_head = 3.1028 mm   long pile: 3.1020 mm   gap = 0.026 %
+N= 160  y_head = 3.1041 mm   long pile: 3.1020 mm   gap = 0.067 %
+--- Yielding soil (N = 80)
+H/Hlim=0.10 (   40 kN)  head=   2.50 mm (1.01 x linear)  Mmax=  27.8 kN m at 1.70 m  yielded length= 0.0 m  cond(J)=9.1e+05  Newton its (10 load steps)=27
+H/Hlim=0.40 (  159 kN)  head=  12.60 mm (1.28 x linear)  Mmax= 129.5 kN m at 1.80 m  yielded length= 0.9 m  cond(J)=1.7e+06  Newton its (10 load steps)=32
+H/Hlim=0.60 (  239 kN)  head=  27.75 mm (1.87 x linear)  Mmax= 243.5 kN m at 2.10 m  yielded length= 2.1 m  cond(J)=4.4e+06  Newton its (10 load steps)=36
+H/Hlim=0.80 (  318 kN)  head=  64.57 mm (3.27 x linear)  Mmax= 422.0 kN m at 2.70 m  yielded length= 3.4 m  cond(J)=1.3e+07  Newton its (10 load steps)=38
+H/Hlim=0.90 (  358 kN)  head= 100.57 mm (4.53 x linear)  Mmax= 533.7 kN m at 3.00 m  yielded length= 4.1 m  cond(J)=2.6e+07  Newton its (10 load steps)=40
+H/Hlim=0.95 (  378 kN)  head= 130.74 mm (5.58 x linear)  Mmax= 594.5 kN m at 3.10 m  yielded length= 5.8 m  cond(J)=4.7e+07  Newton its (10 load steps)=43
+--- Newton straight from y = 0, no load stepping (N = 80)
+H/Hlim=0.40  converged in 5 its
+H/Hlim=0.60  converged in 6 its
+H/Hlim=0.80  converged in 7 its
+H/Hlim=0.95  converged in 8 its
+--- Gradient descent (H = 0.4 Hlim)
+N=  8  gradient its = -1   residual left = 8.7e-02   cond(J at 0) = 1.1e+02
+N= 16  gradient its = -1   residual left = 6.5e-01   cond(J at 0) = 1.6e+03
+N= 32  gradient its = -1   residual left = 6.7e-01   cond(J at 0) = 2.4e+04
+--- Linear soil: Jacobi, Gauss-Seidel, SOR
+     N unknowns   rho_J  rho_GS  omega*  Jacobi     GS    SOR   (iterations; -1 = no convergence)
+     8        9  1.6470  0.9265     nan      -1    233     -1
+    16       17  1.6893  0.9956     nan      -1   3795     -1
+    32       33  1.6848  0.9997     nan      -1  64588     -1</code></pre><h3>What to remember</h3><ul><li>Soil nonlinearity dominates the head displacement long before the limit load.</li><li>Both the size and the depth of the maximum moment change with the load.</li><li>A simple limit-equilibrium formula is a precious sanity check.</li></ul><h3>Try it yourself</h3><ul><li>Fix the head rotation to zero and compare.</li><li>Shorten the pile to 3 m: does it bend or rotate as a rigid body?</li></ul><p>The toolbox: https://medium.com/@M.janane_allah/numerical-methods-for-energy-and-mechanical-engineers-part-0-the-toolbox-9717d1d9ed4c</p></article></body></html>

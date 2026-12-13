@@ -1,0 +1,99 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Numerical Methods for Fluid and Structural Engineers — Part 9: A Membrane Under Pressure</title></head><body><article><h1>Numerical Methods for Fluid and Structural Engineers — Part 9: A Membrane Under Pressure</h1><p><em>Large slopes make a tensioned membrane softer, not stiffer. And beyond a precise pressure there is no solution at all, even if the computer returns one.</em></p><h3>The engineering question</h3><p>A square membrane with uniform tension T is fixed on its edges and loaded by a pressure p: textile roofs, inflatable covers, sensor skins. How far does it move?</p><h3>Physical and mathematical model</h3><p>Vertical equilibrium with a tension that follows the surface:</p><pre><code>div( grad w / sqrt(1 + |grad w|^2) ) = - p / T ,   w = 0 on the edge</code></pre><p>The only parameter is q = p a / T. For small slopes this is Poisson's equation, with centre deflection 0.073671 q a.</p><h3>Numerical model</h3><p>A conservative scheme with the slope evaluated at the middle of each link. The Jacobian is sparse and is obtained with only 9 pairs of residual evaluations, whatever the mesh: unknowns three nodes apart never share an equation.</p><h3>Results</h3><p><strong>Poisson check.</strong> The error on the centre deflection is divided by four at each refinement.</p><p><strong>Large slopes</strong> (N = 32):</p><ul><li><strong>q = 0.5</strong> — w_c / a 0.0370; Linear 0.0368; Difference +0.5 %</li><li><strong>q = 1.5</strong> — w_c / a 0.1159; Linear 0.1104; Difference +4.9 %</li><li><strong>q = 2</strong> — w_c / a 0.1612; Linear 0.1472; Difference +9.5 %</li><li><strong>q = 3</strong> — w_c / a 0.2864; Linear 0.2208; Difference +29.7 %</li></ul><p>At fixed tension the linear theory <strong>underestimates</strong> the deflection: only the vertical component of the tension holds the pressure, and it saturates as the slope grows.</p><p><strong>No solution beyond a limit.</strong> Integrating the equation over a subdomain shows that the pressure force cannot exceed T times the perimeter. For the square this gives q* = 2 + sqrt(pi) = 3.772. The discrete model is less strict: continuation still converges up to q = 4.09 with 16 cells and 3.88 with 48, with huge, mesh-dependent deflections. These are not physical solutions.</p><p><strong>Newton</strong> needs 3 to 5 iterations. <strong>Gradient descent</strong> needs 5 914 for 25 unknowns and fails for 81.</p><h3>Linear membrane: iterative methods</h3><ul><li><strong>N = 8</strong> — Jacobi 232; Gauss-Seidel 117; SOR 29</li><li><strong>N = 16</strong> — Jacobi 942; Gauss-Seidel 472; SOR 60</li><li><strong>N = 32</strong> — Jacobi 3 779; Gauss-Seidel 1 891; SOR 121</li></ul><figure><img src="https://raw.githubusercontent.com/JANANE-ALLAH/JANANE-ALLAH/main/medium/images/gm09_fig.png"></figure><h3>The Python code</h3><p>The script imports a small toolbox (Newton-Raphson, gradient descent, Jacobi, Gauss-Seidel, SOR), presented with its code in Part 0 of my energy series (link at the end). Here is the model:</p><pre><code>&quot;&quot;&quot;Part 9 - A tensioned membrane under pressure: the curvature operator on a square.&quot;&quot;&quot;
+import numpy as np
+import scipy.sparse as sp
+from scipy.sparse.linalg import spsolve
+from mntools import *
+
+
+def residual(u, N, q, nonlinear=True):
+    &quot;&quot;&quot;-(flux balance) - q on the unit square; q = p a / T, u = w / a.&quot;&quot;&quot;
+    h = 1.0 / N
+    w = np.zeros((N + 1, N + 1))
+    w[1:N, 1:N] = u.reshape(N - 1, N - 1)
+
+    def flux(w):                       # flux through the faces normal to axis 1
+        dn = np.diff(w, axis=1) / h                                  # (N+1, N)
+        dt = np.zeros_like(dn)
+        g = (w[2:] - w[:-2]) / (2 * h)                               # tangential derivative at nodes
+        dt[1:N] = 0.5 * (g[:, 1:] + g[:, :-1])
+        c = 1 / np.sqrt(1 + dn**2 + dt**2) if nonlinear else 1.0
+        return c * dn
+    fx = flux(w)
+    fy = flux(w.T).T
+    div = np.diff(fx, axis=1)[1:N] / h + np.diff(fy, axis=0)[:, 1:N] / h
+    return (-div - q).ravel()
+
+
+def jacobian(u, N, q, eps=1e-7):
+    &quot;&quot;&quot;Sparse Jacobian from only 9 pairs of residuals: unknowns 3 apart never share an equation.&quot;&quot;&quot;
+    n = N - 1
+    J = sp.lil_matrix((n * n, n * n))
+    r, c = np.divmod(np.arange(n * n), n)
+    for a in range(3):
+        for b in range(3):
+            v = ((r % 3 == a) &amp; (c % 3 == b)).astype(float)
+            d = (residual(u + eps * v, N, q) - residual(u - eps * v, N, q)) / (2 * eps)
+            for j in np.where(v)[0]:
+                for di in (-1, 0, 1):
+                    for dj in (-1, 0, 1):
+                        ii, jj = r[j] + di, c[j] + dj
+                        if 0 &lt;= ii &lt; n and 0 &lt;= jj &lt; n:
+                            J[ii * n + jj, j] = d[ii * n + jj]
+    return J.tocsr()
+
+
+def solve(N, q, u0=None, nmax=40):
+    u = np.zeros((N - 1)**2) if u0 is None else u0.copy()
+    r0 = np.linalg.norm(residual(np.zeros_like(u), N, q))
+    for k in range(1, nmax + 1):
+        try:
+            u = u + spsolve(jacobian(u, N, q).tocsc(), -residual(u, N, q))
+        except RuntimeError:                     # singular Jacobian: the iteration has lost the solution
+            break
+        r = np.linalg.norm(residual(u, N, q))
+        if not np.isfinite(r) or r &gt; 1e8 * r0:
+            break
+        if r &lt;= 1e-9 * r0:
+            return u, k
+    return u, -1
+
+
+def centre(u, N):
+    return u.reshape(N - 1, N - 1)[N // 2 - 1, N // 2 - 1]
+
+
+def linear(N, q):
+    n = N - 1
+    T = sp.diags([-1.0, 2.0, -1.0], [-1, 0, 1], (n, n)) * N**2
+    A = sp.kron(sp.eye(n), T) + sp.kron(T, sp.eye(n))
+    return A.tocsc(), np.full(n * n, q)</code></pre><h3>Full console output</h3><pre><code>--- Small slopes: the centre deflection w_c/a = 0.073671 q
+N=  8  w_c/(a q) = 0.072783   error = 8.89e-04
+N= 16  w_c/(a q) = 0.073446   error = 2.26e-04
+N= 32  w_c/(a q) = 0.073615   error = 5.66e-05
+N= 64  w_c/(a q) = 0.073657   error = 1.41e-05
+--- Large slopes (N = 32): the membrane is SOFTER than the linear theory says
+q=0.5  w_c/a = 0.03699   linear = 0.03681   difference =  +0.5 %   max slope = 0.17   Newton its = 3
+q=1.0  w_c/a = 0.07514   linear = 0.07361   difference =  +2.1 %   max slope = 0.35   Newton its = 4
+q=1.5  w_c/a = 0.11585   linear = 0.11042   difference =  +4.9 %   max slope = 0.57   Newton its = 4
+q=2.0  w_c/a = 0.16123   linear = 0.14723   difference =  +9.5 %   max slope = 0.86   Newton its = 4
+q=3.0  w_c/a = 0.28642   linear = 0.22084   difference = +29.7 %   max slope = 2.21   Newton its = 5
+--- Mesh convergence at q = 2
+N=  8  w_c/a = 0.158254  Newton its = 4
+N= 16  w_c/a = 0.160605  Newton its = 5
+N= 32  w_c/a = 0.161227  Newton its = 5
+N= 64  w_c/a = 0.161385  Newton its = 5
+observed order = 1.92 , 1.98
+--- Beyond q* = 2 + sqrt(pi) = 3.772 no membrane can balance the pressure: watch the discrete model
+N= 16  continuation stops at q = 4.088   w_c/a there = 3.465
+N= 24  continuation stops at q = 3.975   w_c/a there = 2.154
+N= 32  continuation stops at q = 3.925   w_c/a there = 2.556
+N= 48  continuation stops at q = 3.875   w_c/a there = 3.705
+--- Gradient descent (q = 2)
+N=  6  unknowns=  25  gradient its = 5914
+N= 10  unknowns=  81  gradient its = -1
+N= 14  unknowns= 169  gradient its = -1
+--- Linear membrane (Poisson): direct versus iterative
+     N unknowns   rho_J  rho_GS  omega*  Jacobi     GS    SOR   (iterations; -1 = no convergence)
+     8       49  0.9239  0.8536   1.446     232    117     29
+    16      225  0.9808  0.9619   1.674     942    472     60
+    32      961  0.9952  0.9904   1.821    3779   1891    121</code></pre><h3>What to remember</h3><ul><li>At fixed tension, large slopes soften the membrane.</li><li>A discrete solution can exist where the continuous problem has none: refine the mesh and watch.</li><li>Sparsity makes numerical Jacobians almost free.</li></ul><h3>Try it yourself</h3><ul><li>Use a quarter of the membrane with symmetry conditions.</li><li>Let the tension grow with the elongation and see whether the limit disappears.</li></ul><p>The toolbox: https://medium.com/@M.janane_allah/numerical-methods-for-energy-and-mechanical-engineers-part-0-the-toolbox-9717d1d9ed4c</p></article></body></html>

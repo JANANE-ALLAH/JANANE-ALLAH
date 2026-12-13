@@ -1,0 +1,66 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Numerical Methods for Fluid and Structural Engineers — Part 7: A Thin Blade in Large Bending</title></head><body><article><h1>Numerical Methods for Fluid and Structural Engineers — Part 7: A Thin Blade in Large Bending</h1><p><em>At a load where beam theory predicts a deflection equal to the whole length, the real blade reaches 60 %. And from a bad start Newton returns nonsense.</em></p><h3>The engineering question</h3><p>A steel strip (400 x 30 x 1.2 mm) is clamped at one end and loaded vertically at the tip. How far does it go? Flat springs, flexible blades and compliant mechanisms work in this regime.</p><h3>Physical and mathematical model</h3><p>With theta the slope angle along the arc length (scaled by L):</p><pre><code>theta&#x27;&#x27; + alpha cos(theta) = 0 ,   theta(0) = 0 ,   theta&#x27;(1) = 0 ,   alpha = P L^2 / (E I)</code></pre><p>Here E I = 0.864 N.m². Small-rotation theory gives a tip deflection of alpha L / 3. A first integral gives an exact reference by numerical quadrature.</p><h3>Numerical model</h3><p>Centred differences with a ghost node at the free end; the Jacobian is tridiagonal.</p><h3>Results</h3><ul><li><strong>alpha = 0.5</strong> — Deflection / L 0.162; Linear theory 0.167; Error of linear 2.8 %</li><li><strong>alpha = 1</strong> — Deflection / L 0.302; Linear theory 0.333; Error of linear 10.5 %</li><li><strong>alpha = 3</strong> — Deflection / L 0.603; Linear theory 1.000; Error of linear 66 %</li><li><strong>alpha = 8</strong> — Deflection / L 0.785; Linear theory 2.667; Error of linear 240 %</li></ul><p>The computed deflections agree with the reference to 1e-4, and the mesh convergence is second order. At alpha = 3 the tip also moves back towards the clamp by 25 % of the length, which linear theory ignores completely.</p><p><strong>Very large loads.</strong> Starting from the straight blade, Newton needs 20 iterations at alpha = 8, ends on a different equilibrium (-257°) at alpha = 20, and diverges at 50 and 100. Increasing the load in 20 steps reaches 87.8°, 89.8° and 90.0° with about 3 iterations per step.</p><p><strong>Gradient descent</strong> needs 24 606 iterations for 5 unknowns and fails for 10.</p><h3>The linear case</h3><ul><li><strong>N = 10</strong> — Jacobi 1 480; Gauss-Seidel 744; SOR 73</li><li><strong>N = 20</strong> — Jacobi 5 935; Gauss-Seidel 2 974; SOR 147</li><li><strong>N = 40</strong> — Jacobi 23 752; Gauss-Seidel 11 888; SOR 295</li><li><strong>N = 80</strong> — Jacobi 95 018; Gauss-Seidel 47 532; SOR 594</li></ul><figure><img src="https://raw.githubusercontent.com/JANANE-ALLAH/JANANE-ALLAH/main/medium/images/gm07_fig.png"></figure><h3>The Python code</h3><p>The script imports a small toolbox (Newton-Raphson, gradient descent, Jacobi, Gauss-Seidel, SOR), presented with its code in Part 0 of my energy series (link at the end). Here is the model:</p><pre><code>&quot;&quot;&quot;Part 7 - A thin steel blade under a tip load: large deflections (the elastica).&quot;&quot;&quot;
+import numpy as np
+from scipy.integrate import quad
+from mntools import *
+
+L, b, t, E = 0.40, 0.030, 0.0012, 200e9      # blade (m) and Young modulus (Pa)
+EI = E * b * t**3 / 12
+
+
+def problem(N, alpha):
+    &quot;&quot;&quot;theta&#x27;&#x27; + alpha cos(theta) = 0, theta(0) = 0, theta&#x27;(1) = 0 (ghost node).&quot;&quot;&quot;
+    h = 1.0 / N
+    D2 = (np.diag(np.ones(N - 1), 1) + np.diag(np.ones(N - 1), -1) - 2 * np.eye(N)) / h**2
+    D2[-1, -2] = 2 / h**2
+    F = lambda th: D2 @ th + alpha * np.cos(th)
+    J = lambda th: D2 - alpha * np.diag(np.sin(th))
+    return F, J, h
+
+
+def shape(th, h):
+    th = np.concatenate(([0.0], th))
+    c, s = np.cos(th), np.sin(th)
+    X = np.concatenate(([0], np.cumsum(h / 2 * (c[1:] + c[:-1]))))
+    Y = np.concatenate(([0], np.cumsum(h / 2 * (s[1:] + s[:-1]))))
+    return X, Y
+
+
+def reference(alpha):
+    &quot;&quot;&quot;Quadrature of the first integral theta&#x27;^2/2 = alpha (sin thL - sin th), with th = thL - u^2.&quot;&quot;&quot;
+    def integrals(thL):
+        g = lambda u, f: f(thL - u * u) * 2 * u / np.sqrt(2 * alpha * (np.sin(thL) - np.sin(thL - u * u)))
+        top = np.sqrt(thL)
+        length = quad(g, 1e-9, top, args=(lambda th: 1.0,), limit=200)[0]
+        defl = quad(g, 1e-9, top, args=(np.sin,), limit=200)[0]
+        return length, defl
+    lo, hi = 1e-6, np.pi / 2 - 1e-12
+    for _ in range(80):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if integrals(mid)[0] &lt; 1 else (lo, mid)
+    return lo, integrals(lo)[1]</code></pre><h3>Full console output</h3><pre><code>EI = 0.864 N m^2 ; load P = alpha EI / L^2 = alpha x 5.40 N
+--- Deflection: large rotations versus Euler-Bernoulli (N = 100)
+alpha= 0.1 (P=   0.5 N)  deflection/L=0.0333 (exact 0.0333)  linear=0.0333  error of linear=   0.1 %  shortening/L=0.0007  tip angle=  2.9 deg  Newton its=3
+alpha= 0.5 (P=   2.7 N)  deflection/L=0.1621 (exact 0.1621)  linear=0.1667  error of linear=   2.8 %  shortening/L=0.0159  tip angle= 14.0 deg  Newton its=3
+alpha= 1.0 (P=   5.4 N)  deflection/L=0.3017 (exact 0.3017)  linear=0.3333  error of linear=  10.5 %  shortening/L=0.0564  tip angle= 26.4 deg  Newton its=4
+alpha= 3.0 (P=  16.2 N)  deflection/L=0.6032 (exact 0.6033)  linear=1.0000  error of linear=  65.8 %  shortening/L=0.2544  tip angle= 56.5 deg  Newton its=5
+alpha= 8.0 (P=  43.2 N)  deflection/L=0.7849 (exact 0.7850)  linear=2.6667  error of linear= 239.7 %  shortening/L=0.5048  tip angle= 78.7 deg  Newton its=20
+--- Mesh convergence (alpha = 3)
+N= 10  tip angle error = 6.02e-04
+N= 20  tip angle error = 1.50e-04   order = 2.01
+N= 40  tip angle error = 3.74e-05   order = 2.00
+N= 80  tip angle error = 9.36e-06   order = 2.00
+--- Very large loads: Newton from zero versus continuation in alpha
+alpha=    8  from zero: tip     78.7 deg in 20 its   continuation:  78.75 deg in 60 its
+alpha=   20  from zero: tip   -257.1 deg in 33 its   continuation:  87.83 deg in 63 its
+alpha=   50  from zero: tip 5917911.9 deg in -1 its   continuation:  89.84 deg in 63 its
+alpha=  100  from zero: tip -1950161.1 deg in -1 its   continuation:  89.99 deg in 62 its
+--- Gradient descent (alpha = 1)
+N=  5  gradient its = 24606
+N= 10  gradient its = -1
+N= 20  gradient its = -1
+--- Small-rotation (linear) case: Jacobi, Gauss-Seidel, SOR
+     N unknowns   rho_J  rho_GS  omega*  Jacobi     GS    SOR   (iterations; -1 = no convergence)
+    10       10  0.9877  0.9755   1.729    1480    744     73
+    20       20  0.9969  0.9938   1.854    5935   2974    147
+    40       40  0.9992  0.9985   1.924   23752  11888    295
+    80       80  0.9998  0.9996   1.961   95018  47532    594</code></pre><h3>What to remember</h3><ul><li>Above alpha around 1, use large-rotation theory.</li><li>Load stepping turns an unreliable Newton iteration into a reliable one.</li><li>SOR with the optimal factor is about 160 times cheaper than Jacobi at N = 80.</li></ul><h3>Try it yourself</h3><ul><li>Incline the tip load and study the new equation.</li><li>Replace the clamp by a rotational spring.</li></ul><p>The toolbox: https://medium.com/@M.janane_allah/numerical-methods-for-energy-and-mechanical-engineers-part-0-the-toolbox-9717d1d9ed4c</p></article></body></html>

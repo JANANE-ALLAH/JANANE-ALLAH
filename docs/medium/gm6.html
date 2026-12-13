@@ -1,0 +1,91 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Numerical Methods for Fluid and Structural Engineers — Part 6: A Heavy Cable With a Clamped Load</title></head><body><article><h1>Numerical Methods for Fluid and Structural Engineers — Part 6: A Heavy Cable With a Clamped Load</h1><p><em>A 200 m cable with an 8 kN load: the exact answer needs two unknowns, the finite-element-style answer needs care with the starting guess.</em></p><h3>The engineering question</h3><p>A cable of unstretched length 203 m hangs between supports 200 m apart, one 20 m lower, and weighs 20 N/m. A load of 8 kN is clamped a quarter of the way along. What are the tensions and the shape? Think of power lines, ropeways and suspension bridges.</p><h3>Physical and mathematical model</h3><p>A perfectly flexible elastic cable (EA = 5e7 N). The elastic catenary (Irvine's solution) reduces the exact problem to two unknowns, the horizontal tension H and the vertical reaction V_A, even with a load clamped on the cable.</p><h3>Numerical model</h3><p>N elastic bars with the weight lumped at the nodes: 2(N-1) unknowns, equilibrium of each node, and a tangent stiffness made of an elastic part and a geometric part.</p><h3>Results</h3><p><strong>Effect of the load</strong> (exact solution):</p><ul><li><strong>Load = none</strong> — H (N) 8 084; Largest tension (N) 8 573</li><li><strong>Load = 8 kN</strong> — H (N) 29 193; Largest tension (N) 31 219</li></ul><p><strong>Chain of bars.</strong> The error on H is 16.2, 4.05, 1.01 and 0.25 N for N = 8, 16, 32, 64: second order.</p><p><strong>The starting guess matters.</strong> From a parabola, Newton finds the hanging cable. From the straight chord it converges in only 4 iterations, to a wrong equilibrium: bars in compression, down to -492 kN. A cable cannot do that. Always check the sign of the tensions.</p><p><strong>How slack is slack?</strong> The inextensible parabola overestimates H by 20 % when the extra length is 0.1 % (elongation matters), by 3 % at 0.4 %, and is within 1.5 % above 2 %.</p><p><strong>Gradient descent</strong> fails here within 50 000 iterations. A stiffer cable is worse conditioned: cond(J) goes from 480 to 19 000 when EA is multiplied by 100.</p><h3>The linear system</h3><p>For the tangent stiffness, point Jacobi diverges (spectral radius above 2). Gauss-Seidel converges but needs 2 275, 9 864 and 38 749 sweeps for 14, 30 and 62 unknowns.</p><figure><img src="https://raw.githubusercontent.com/JANANE-ALLAH/JANANE-ALLAH/main/medium/images/gm06_fig.png"></figure><h3>The Python code</h3><p>The script imports a small toolbox (Newton-Raphson, gradient descent, Jacobi, Gauss-Seidel, SOR), presented with its code in Part 0 of my energy series (link at the end). Here is the model:</p><pre><code>&quot;&quot;&quot;Part 6 - A heavy elastic cable with a clamped load: elastic catenary versus a chain of bars.&quot;&quot;&quot;
+import numpy as np
+from mntools import *
+
+w, EA = 20.0, 5e7                        # weight per unit unstretched length (N/m), axial stiffness (N)
+L, S0, Dz = 200.0, 203.0, 20.0           # span, unstretched length, support B lower than A by Dz (m)
+P = 8000.0                               # load clamped at the material point p = S0/4 (N)
+
+
+def irvine(load, s0=S0, dz=Dz, ea=EA):
+    &quot;&quot;&quot;Exact elastic catenary: solve x(S0) = L, y(S0) = Dz for (H, V_A). y is positive downwards.&quot;&quot;&quot;
+    segs = ((0.25 * s0, 0.0), (0.75 * s0, load))     # (length, load already passed)
+
+    def ends(q):
+        H, VA = q
+        x = y = p = 0.0
+        for dp, passed in segs:
+            V1 = VA - w * p - passed
+            V2 = V1 - w * dp
+            x += H * dp / ea + H / w * (np.arcsinh(V1 / H) - np.arcsinh(V2 / H))
+            y += (V1 * dp - w * dp**2 / 2) / ea + H / w * (np.hypot(1, V1 / H) - np.hypot(1, V2 / H))
+            p += dp
+        return np.array([x - L, y - dz])
+    H0 = w * L**2 / (8 * np.sqrt(3 * L * max(s0 - L, 0.1) / 8))
+    q, its, _ = newton(ends, [H0, w * s0 / 2 + 0.75 * load + H0 * dz / L], tol=1e-12)
+    return q, its
+
+
+def chain(N, load, s0=S0, dz=Dz, ea=EA):
+    l0 = s0 / N
+    W = np.full(N - 1, w * l0)
+    W[N // 4 - 1] += load
+    A, B = np.array([0.0, 0.0]), np.array([L, dz])
+
+    def nodes(u):
+        return np.vstack((A, u.reshape(-1, 2), B))
+
+    def bars(u):
+        d = np.diff(nodes(u), axis=0)
+        l = np.linalg.norm(d, axis=1)
+        return d / l[:, None], l, ea * (l / l0 - 1)
+
+    def F(u):
+        e, l, T = bars(u)
+        f = T[1:, None] * e[1:] - T[:-1, None] * e[:-1]
+        f[:, 1] += W
+        return f.ravel()
+
+    def J(u):
+        e, l, T = bars(u)
+        Jm = np.zeros((2 * (N - 1), 2 * (N - 1)))
+        for b in range(N):                           # tangent stiffness of bar b (nodes b and b+1)
+            ee = np.outer(e[b], e[b])
+            k = ea / l0 * ee + T[b] / l[b] * (np.eye(2) - ee)
+            for r, sr in ((b - 1, 1), (b, -1)):
+                for c, sc in ((b - 1, -1), (b, 1)):
+                    if 0 &lt;= r &lt; N - 1 and 0 &lt;= c &lt; N - 1:
+                        Jm[2*r:2*r+2, 2*c:2*c+2] += sr * sc * k
+        return Jm
+    return F, J, bars, nodes
+
+
+def parabola(N, sag, dz=Dz):
+    s = np.arange(1, N) / N
+    return np.column_stack((s * L, s * dz + 4 * sag * s * (1 - s))).ravel()
+
+
+sag0 = np.sqrt(3 * L * (S0 - L) / 8)</code></pre><h3>Full console output</h3><pre><code>--- Exact elastic catenary (2 unknowns)
+P=  0 kN  H=   8084.0 N  V_A=  2854.8 N  V_B=  1205.2 N  T_max=   8573.2 N  Newton its=5
+P=  8 kN  H=  29193.3 N  V_A= 11062.5 N  V_B=   997.5 N  T_max=  31219.0 N  Newton its=8
+--- Chain of N bars (load = 8 kN): convergence to the exact solution
+N=  8  H=  29177.0 N  V_A= 11060.9 N  max depth= 20.855 m  |H - exact|=  16.22  Newton its=9
+N= 16  H=  29189.2 N  V_A= 11062.1 N  max depth= 20.853 m  |H - exact|=   4.05  Newton its=16  order=2.00
+N= 32  H=  29192.2 N  V_A= 11062.4 N  max depth= 20.852 m  |H - exact|=   1.01  Newton its=13  order=2.00
+N= 64  H=  29193.0 N  V_A= 11062.5 N  max depth= 20.852 m  |H - exact|=   0.25  Newton its=11  order=2.00
+--- Starting point matters: straight chord (bars in compression) versus parabola, N=16
+       parabola: Newton its = 16   max depth = 20.853 m   min tension = 29189 N
+ straight chord: Newton its = 4   max depth = 20.000 m   min tension = -491628 N
+--- Gradient descent on G = |F|^2/2 and conditioning (load = 8 kN)
+EA=5e+07  cond(J)=1.9e+04  Newton its=9  gradient its=-1  residual left=2.0e-02
+EA=5e+05  cond(J)=4.8e+02  Newton its=9  gradient its=-1  residual left=1.8e-01
+--- How slack is slack? (P = 0, level supports)
+S0/L-1= 0.1 %  H= 21568.7 N   inextensible-parabola H=wL^2/(8f)= 25819.9 N   gap= 19.7 %
+S0/L-1= 0.4 %  H= 12525.5 N   inextensible-parabola H=wL^2/(8f)= 12909.9 N   gap=  3.1 %
+S0/L-1= 2.0 %  H=  5772.9 N   inextensible-parabola H=wL^2/(8f)=  5773.5 N   gap=  0.0 %
+S0/L-1=10.0 %  H=  2618.9 N   inextensible-parabola H=wL^2/(8f)=  2582.0 N   gap=  1.4 %
+--- Tangent stiffness system (extra vertical load): direct versus iterative
+     N unknowns   rho_J  rho_GS  omega*  Jacobi     GS    SOR   (iterations; -1 = no convergence)
+     8       14  2.3941  0.9941     nan      -1   2275     -1
+    16       30  2.7482  0.9983     nan      -1   9864     -1
+    32       62  2.9062  0.9996     nan      -1  38749     -1</code></pre><h3>What to remember</h3><ul><li>Converged does not mean physical: check the tensions.</li><li>The exact catenary is a two-unknown Newton problem, ideal to validate a bar model.</li><li>For cables, use a direct solver.</li></ul><h3>Try it yourself</h3><ul><li>Forbid compression with T = EA max(strain, 0) and restart from the chord.</li><li>Move the load along the cable and plot the largest tension.</li></ul><p>The toolbox: https://medium.com/@M.janane_allah/numerical-methods-for-energy-and-mechanical-engineers-part-0-the-toolbox-9717d1d9ed4c</p></article></body></html>
