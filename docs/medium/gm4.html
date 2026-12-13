@@ -1,0 +1,136 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Numerical Methods for Fluid and Structural Engineers — Part 4: Buckling and Beyond</title></head><body><article><h1>Numerical Methods for Fluid and Structural Engineers — Part 4: Buckling and Beyond</h1><p><em>Euler's formula gives the critical load. What the column does after it, and which solution your solver finds, is a different story.</em></p><h2>The engineering question</h2><p>A round rod (25 mm, 1.5 m) is compressed. At what load does it buckle, how does that depend on the supports and material, and what shape does it take beyond the critical load?</p><h2>Physical and mathematical model</h2><p>Small deflections give an eigenvalue problem, E I w'''' + P w'' = 0. Large rotations of a cantilever give the elastica:</p><pre><code>theta&#x27;&#x27; + alpha sin(theta) = 0 ,   theta(0) = 0 ,   theta&#x27;(1) = 0 ,   alpha = P L^2 / (E I)</code></pre><p>Its exact solution uses the complete elliptic integral: sqrt(alpha) = K(k), with k = sin(theta_tip / 2).</p><h2>Numerical model</h2><p>Finite differences with ghost nodes for the end conditions, a generalised eigenvalue solver for the critical loads, Newton for the elastica.</p><h2>Results</h2><p><strong>Critical load factors</strong> converge at order 2 to 2.4674 (free end), 9.8696 (pinned), 20.191 (clamped-pinned) and 39.478 (clamped).</p><p><strong>Which comes first, buckling or yield?</strong> For this slender rod buckling always comes first. Pinned at both ends: steel 17.7 kN against a squash load of 115.4 kN; aluminium 5.9 against 98.2 kN.</p><p><strong>Imperfect column.</strong> With an initial bow of L/1000, the computed amplification is 1.33, 2.00, 4.00 and 20.00 at 25, 50, 75 and 95 % of the critical load: exactly 1/(1 - P/Pcr).</p><p><strong>Post-buckling.</strong></p><ul><li><strong>P / Pcr = 1.01</strong> — Tip angle 16.3°; Deflection / L 0.179</li><li><strong>P / Pcr = 1.1</strong> — Tip angle 49.6°; Deflection / L 0.509</li><li><strong>P / Pcr = 1.5</strong> — Tip angle 98.7°; Deflection / L 0.789</li><li><strong>P / Pcr = 2</strong> — Tip angle 124.6°; Deflection / L 0.797</li><li><strong>P / Pcr = 3</strong> — Tip angle 148.4°; Deflection / L 0.707</li></ul><p>One percent above the critical load the tip already moves 18 % of the length.</p><p><strong>The solver chooses.</strong> Started from theta = 0, Newton stays on the straight, unstable solution. At 1.5 Pcr, a start of amplitude ±2 reaches the two buckled branches, while amplitudes of 0.5 or less return to the straight state. At 3 Pcr a start of 1.4 gives the straight column, 1.5 gives +148° and 1.6 gives -148°. To follow a branch, increase the load in small steps and start from the previous solution.</p><p><strong>Gradient descent</strong> needs 42 710 iterations with only 5 unknowns and fails beyond that.</p><h2>The linear system</h2><p>On the fourth-order matrix, Jacobi diverges (spectral radius 1.64). Gauss-Seidel needs 91 054 sweeps for 19 unknowns without load, and does not converge within 100 000 near or above the critical load.</p><figure><img src="https://raw.githubusercontent.com/JANANE-ALLAH/JANANE-ALLAH/main/medium/images/gm04_fig.png"></figure><h2>The Python code</h2><p>The script imports a small toolbox (Newton-Raphson, gradient descent, Jacobi, Gauss-Seidel, SOR), presented with its code in Part 0 of my energy series (link at the end). Here is the model:</p><pre><code>&quot;&quot;&quot;Part 4 - Buckling of a column: boundary conditions, material, and what happens after the critical load.&quot;&quot;&quot;
+import numpy as np
+from scipy.linalg import eig
+from scipy.special import ellipk
+from mntools import *
+
+L, d = 1.5, 0.025                                  # length and diameter of a round rod (m)
+I, A = np.pi * d**4 / 64, np.pi * d**2 / 4
+materials = {&quot;steel S235&quot;: (210e9, 235e6), &quot;aluminium&quot;: (70e9, 200e6), &quot;titanium&quot;: (110e9, 880e6), &quot;timber&quot;: (11e9, 30e6)}
+Kfac = {&quot;free end&quot;: 2.0, &quot;pinned-pinned&quot;: 1.0, &quot;clamped-pinned&quot;: 0.699, &quot;clamped-clamped&quot;: 0.5}
+
+
+def matrices(N, case):
+    &quot;&quot;&quot;w&#x27;&#x27;&#x27;&#x27; and -w&#x27;&#x27; for w(0)=0; ghost nodes impose the end conditions (s in units of L).&quot;&quot;&quot;
+    h = 1.0 / N
+    n = N if case == &quot;free end&quot; else N - 1
+    B, G = np.zeros((n, n)), np.zeros((n, n))
+    left = &quot;c&quot; if case in (&quot;free end&quot;, &quot;clamped-pinned&quot;, &quot;clamped-clamped&quot;) else &quot;p&quot;
+    right = {&quot;free end&quot;: &quot;f&quot;, &quot;pinned-pinned&quot;: &quot;p&quot;, &quot;clamped-pinned&quot;: &quot;p&quot;, &quot;clamped-clamped&quot;: &quot;c&quot;}[case]
+
+    def put(M, row, node, v):
+        if node == 0 or (node == N and right != &quot;f&quot;):
+            return                                  # w = 0
+        if node == -1:
+            put(M, row, 1, v if left == &quot;c&quot; else -v)
+        elif node == N + 1:
+            if right == &quot;c&quot;:
+                put(M, row, N - 1, v)
+            elif right == &quot;p&quot;:
+                put(M, row, N - 1, -v)
+            else:                                   # free end: w&#x27;&#x27; = 0
+                put(M, row, N, 2 * v); put(M, row, N - 1, -v)
+        else:
+            M[row, node - 1] += v
+    for r in range(n):
+        i = r + 1
+        if case == &quot;free end&quot; and i == N:           # w&#x27;&#x27;&#x27;&#x27; and w&#x27;&#x27; at the tip with M = 0 and V + P w&#x27; = 0
+            B[r, N - 1] += 2 / h**4; B[r, N - 2] -= 4 / h**4; B[r, N - 3] += 2 / h**4
+            G[r, N - 1] += 2 / h**2; G[r, N - 2] -= 2 / h**2
+            continue
+        if case == &quot;free end&quot; and i == N - 1:
+            for node, v in ((i - 2, 1), (i - 1, -4), (i, 5), (i + 1, -2)):
+                put(B, r, node, v / h**4)
+        else:
+            for node, v in ((i - 2, 1), (i - 1, -4), (i, 6), (i + 1, -4), (i + 2, 1)):
+                put(B, r, node, v / h**4)
+        for node, v in ((i - 1, -1), (i, 2), (i + 1, -1)):
+            put(G, r, node, v / h**2)
+    return B, G
+
+
+def critical(N, case):
+    B, G = matrices(N, case)
+    lam = eig(B, G, right=False)
+    lam = lam[np.isfinite(lam) &amp; (np.abs(lam.imag) &lt; 1e-6 * np.abs(lam.real))].real
+    return lam[lam &gt; 0.1].min()                     # alpha = P L^2 / (E I)
+
+
+def elastica(N, alpha):
+    h = 1.0 / N
+    D2 = (np.diag(np.ones(N - 1), 1) + np.diag(np.ones(N - 1), -1) - 2 * np.eye(N)) / h**2
+    D2[-1, -2] = 2 / h**2                           # theta&#x27;(1) = 0
+    F = lambda th: D2 @ th + alpha * np.sin(th)
+    J = lambda th: D2 + alpha * np.diag(np.cos(th))
+    return F, J, h
+
+
+def deflection(th, h):
+    s = np.sin(np.concatenate(([0.0], th)))
+    return h * (s.sum() - 0.5 * (s[0] + s[-1]))
+
+
+def post_buckled(N, ratio):
+    &quot;&quot;&quot;Follow the buckled branch: solve at 1.1 Pcr first, then raise the load in small steps.&quot;&quot;&quot;
+    x = np.arange(1, N + 1) / N
+    th = 1.5 * np.sin(np.pi * x / 2)
+    loads = [ratio] if ratio &lt;= 1.1 else np.linspace(1.1, ratio, 1 + int(np.ceil((ratio - 1.1) / 0.1)))
+    for r in loads:
+        F, J, h = elastica(N, r * np.pi**2 / 4)
+        th, its, _ = newton(F, th, J=J)
+    return th, its, h
+
+
+def reference(ratio):
+    &quot;&quot;&quot;Exact tip rotation and deflection/L of the elastica at P = ratio * Pcr: sqrt(alpha) = K(k).&quot;&quot;&quot;
+    target = np.pi / 2 * np.sqrt(ratio)
+    lo, hi = 0.0, 1 - 1e-12
+    for _ in range(100):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if ellipk(mid**2) &lt; target else (lo, mid)
+    return 2 * np.arcsin(lo), 2 * lo / target</code></pre><h2>Full console output</h2><pre><code>--- Critical load factors alpha = P L^2/(E I) for the four supports
+        free end:   2.4623    2.4661    2.4671    2.4673   exact   2.4674   order 2.00
+   pinned-pinned:   9.7887    9.8493    9.8645    9.8683   exact   9.8696   order 2.00
+  clamped-pinned:  19.7869   20.0892   20.1653   20.1844   exact  20.1907   order 2.00
+ clamped-clamped:  38.1966   39.1548   39.3973   39.4581   exact  39.4784   order 2.00
+--- Which failure comes first? Rod d = 25 mm, L = 1.5 m
+ steel S235: squash load  115.4 kN | free end:    4.4 pinned-pinned:   17.7 clamped-pinned:   36.2 clamped-clamped:   70.7
+  aluminium: squash load   98.2 kN | free end:    1.5 pinned-pinned:    5.9 clamped-pinned:   12.1 clamped-clamped:   23.6
+   titanium: squash load  432.0 kN | free end:    2.3 pinned-pinned:    9.3 clamped-pinned:   18.9 clamped-clamped:   37.0
+     timber: squash load   14.7 kN | free end:    0.2 pinned-pinned:    0.9 clamped-pinned:    1.9 clamped-clamped:    3.7
+--- Imperfect pinned column (bow of L/1000): amplification 1/(1 - P/Pcr)
+P/Pcr=0.25  amplification of the bow =    1.33   theory =    1.33
+P/Pcr=0.50  amplification of the bow =    2.00   theory =    2.00
+P/Pcr=0.75  amplification of the bow =    4.00   theory =    4.00
+P/Pcr=0.95  amplification of the bow =   20.00   theory =   20.00
+--- Post-buckling of the cantilever (elastica), N = 40
+P/Pcr=1.01  Newton its (last load step)=8  tip angle=  16.25 deg (exact   16.15)  deflection/L=0.1790 (exact 0.1779)  from theta=0: max 0
+P/Pcr=1.10  Newton its (last load step)=6  tip angle=  49.56 deg (exact   49.53)  deflection/L=0.5087 (exact 0.5085)  from theta=0: max 0
+P/Pcr=1.50  Newton its (last load step)=4  tip angle=  98.68 deg (exact   98.67)  deflection/L=0.7885 (exact 0.7886)  from theta=0: max 0
+P/Pcr=2.00  Newton its (last load step)=4  tip angle= 124.56 deg (exact  124.55)  deflection/L=0.7968 (exact 0.7970)  from theta=0: max 0
+P/Pcr=3.00  Newton its (last load step)=3  tip angle= 148.44 deg (exact  148.43)  deflection/L=0.7071 (exact 0.7074)  from theta=0: max 0
+--- Where does Newton go? P = 1.5 Pcr, starting shape A sin(pi s/2)
+A=-2.0  -&gt; tip angle   -98.68 deg  in 4 its
+A=-0.5  -&gt; tip angle    -0.00 deg  in 4 its
+A=-0.1  -&gt; tip angle    +0.00 deg  in 3 its
+A=+0.0  -&gt; tip angle    +0.00 deg  in 1 its
+A=+0.1  -&gt; tip angle    -0.00 deg  in 3 its
+A=+0.5  -&gt; tip angle    +0.00 deg  in 4 its
+A=+2.0  -&gt; tip angle   +98.68 deg  in 4 its
+--- Same experiment at P = 3 Pcr: far from the bifurcation the basins are tangled
+A= 1.0  -&gt; tip angle    -0.00 deg  in 5 its
+A= 1.4  -&gt; tip angle    +0.00 deg  in 17 its
+A= 1.5  -&gt; tip angle  +148.44 deg  in 20 its
+A= 1.6  -&gt; tip angle  -148.44 deg  in 15 its
+A= 2.0  -&gt; tip angle  +148.44 deg  in 5 its
+A= 2.5  -&gt; tip angle  +148.44 deg  in 4 its
+--- Gradient descent on the elastica, P = 1.5 Pcr
+N=  5  gradient its=42710
+N= 10  gradient its=-1
+N= 20  gradient its=-1
+--- Imperfect column at P = r Pcr: Jacobi, Gauss-Seidel, SOR (N = 20, pinned-pinned)
+  case unknowns   rho_J  rho_GS  omega*  Jacobi     GS    SOR   (iterations; -1 = no convergence)
+     0       19  1.6372  0.9998     nan      -1  91054     -1
+     1       19  1.6420  1.0000     nan      -1     -1     -1
+     2       19  1.6436  1.0000     nan      -1     -1     -1
+case 0, 1, 2 = P/Pcr 0, 0.9, 1.2</code></pre><h2>What to remember</h2><ul><li>A converged Newton iteration is a solution, not necessarily the stable one.</li><li>Continuation in the load is the engineering way to follow a branch.</li><li>Point Jacobi is useless for bending problems.</li></ul><h2>Try it yourself</h2><ul><li>Compare the energy of the straight and buckled states to decide stability.</li><li>Find the length below which yield comes before buckling for each material.</li></ul><p>The toolbox: https://medium.com/@M.janane_allah/numerical-methods-for-energy-and-mechanical-engineers-part-0-the-toolbox-9717d1d9ed4c</p></article></body></html>

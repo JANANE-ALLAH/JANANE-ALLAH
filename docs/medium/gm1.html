@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Numerical Methods for Fluid and Structural Engineers — Part 1: A Vibrating Beam, Air Drag and Stretching</title></head><body><article><h1>Numerical Methods for Fluid and Structural Engineers — Part 1: A Vibrating Beam, Air Drag and Stretching</h1><p><em>Why a thin beam clamped at both ends can ring 4.5 times faster than linear theory predicts, and why air drag does not damp like a textbook dashpot.</em></p><h2>The engineering question</h2><p>A thin aluminium strip (0.8 m long, 40 mm wide, 4 mm thick) is bent and released. How fast does it vibrate, how quickly does it stop, and when does the linear theory fail? The same questions arise for blades, footbridges, diving boards and sensor reeds.</p><h2>Physical and mathematical model</h2><p>An Euler-Bernoulli beam with three kinds of effect: viscous damping (c), quadratic air drag (c2) and, when both ends are held, stretching of the mid-plane, which adds a tension that grows with the slope:</p><pre><code>rho A w_tt + c w_t + c2 |w_t| w_t + E I w_xxxx - (E A / 2L) (integral of w_x^2) w_xx = 0</code></pre><p>Two supports are studied: cantilever and pinned-pinned.</p><h2>Numerical model</h2><p>The stiffness matrix is built from the discrete bending energy, so the free end needs no special formula. In time, the average-acceleration Newmark scheme is implicit and adds no numerical damping in the linear case. Every time step is then a system F(w) = 0.</p><h2>Results</h2><p><strong>Frequencies.</strong> With 40 cells the first frequency is within 0.05 % of the exact value (5.141 Hz cantilever, 14.430 Hz pinned), and the error is divided by four each time the mesh is halved.</p><p><strong>Viscous damping.</strong> With a damping ratio of 2 %, the measured logarithmic decrement is 0.1257, exactly the theoretical value.</p><p><strong>Air drag alone</strong> behaves differently: the decrement depends on the amplitude. Released at 20 mm it is about 0.0049; released at 100 mm it is 0.0237 at the start and falls to 0.0203 after 1.9 s. Big oscillations lose energy faster.</p><p><strong>Stretching.</strong> The pinned beam hardens strongly:</p><ul><li><strong>Amplitude / thickness = 0.25</strong> — Frequency / linear frequency 1.068</li><li><strong>Amplitude / thickness = 1</strong> — Frequency / linear frequency 1.785</li><li><strong>Amplitude / thickness = 2</strong> — Frequency / linear frequency 3.107</li><li><strong>Amplitude / thickness = 3</strong> — Frequency / linear frequency 4.519</li></ul><p>Newton needs only 2 iterations per time step.</p><p><strong>Gradient descent</strong> depends entirely on the time step: it does not converge within 50 000 iterations for a step of 1 ms, needs 190 iterations for 0.2 ms and 13 for 0.05 ms. A small step makes the mass term dominate the matrix, which improves its conditioning.</p><h2>Linear step: which iterative method?</h2><p>For the same reason, Jacobi diverges at 1 ms (spectral radius 1.56) while Gauss-Seidel needs 191 sweeps. At 0.2 ms Jacobi needs 36 and Gauss-Seidel 15; at 0.01 ms all methods need 3. Jacobi convergence is not a property of the beam alone, but of the beam and the time step together.</p><figure><img src="https://raw.githubusercontent.com/JANANE-ALLAH/JANANE-ALLAH/main/medium/images/gm01_fig.png"></figure><h2>The Python code</h2><p>The script imports a small toolbox (Newton-Raphson, gradient descent, Jacobi, Gauss-Seidel, SOR), presented with its code in Part 0 of my energy series (link at the end). Here is the model:</p><pre><code>&quot;&quot;&quot;Part 1 - A vibrating aluminium beam: viscous damping, air drag and mid-plane stretching.&quot;&quot;&quot;
+import numpy as np
+from scipy.linalg import eigh
+from mntools import *
+
+L, b, e = 0.8, 0.040, 0.004                 # length, width, thickness (m)
+E, rho = 70e9, 2700.0                       # aluminium
+EI, m = E * b * e**3 / 12, rho * b * e      # bending stiffness, mass per metre
+EA = E * b * e
+c2 = 0.5 * 1.2 * 2.0 * b                    # quadratic air drag: 0.5 rho_air Cd b
+
+
+def matrices(N, bc):
+    &quot;&quot;&quot;Stiffness K, lumped mass M (vector) and second difference D2 for &#x27;cantilever&#x27; or &#x27;pinned&#x27; ends.&quot;&quot;&quot;
+    h = L / N
+    n = N if bc == &quot;cantilever&quot; else N - 1
+    C = np.zeros((N + 1, n))                # curvature at nodes 0..N as a function of the unknowns
+    for i in range(N + 1):
+        for j, v in ((i - 1, 1.0), (i, -2.0), (i + 1, 1.0)):
+            if 1 &lt;= j &lt;= n:
+                C[i, j - 1] += v / h**2
+    W = np.full(N + 1, h)
+    if bc == &quot;cantilever&quot;:
+        C[0, 0] = 2 / h**2                  # clamp: ghost node w_-1 = w_1
+        W[0] = h / 2
+        W[N] = 0.0                          # free end: no moment
+    else:
+        C[0] = C[N] = 0.0
+    K = EI * C.T @ (W[:, None] * C)
+    M = np.full(n, m * h)
+    if bc == &quot;cantilever&quot;:
+        M[-1] = m * h / 2
+    D2 = (np.diag(np.ones(n - 1), 1) + np.diag(np.ones(n - 1), -1) - 2 * np.eye(n)) / h**2
+    return K, M, D2, h
+
+
+def frequencies(N, bc):
+    K, M, _, _ = matrices(N, bc)
+    return np.sqrt(eigh(K, np.diag(M), eigvals_only=True)[:2]) / (2 * np.pi)
+
+
+def step_problem(K, M, D2, h, C, drag, stretch, w, v, a, dt):
+    &quot;&quot;&quot;Residual and Jacobian of one Newmark (average acceleration) step.&quot;&quot;&quot;
+    def acc(u):
+        return 4 / dt**2 * (u - w - dt * v) - a
+
+    def vel(u):
+        return v + dt / 2 * (a + acc(u))
+
+    def F(u):
+        ud = vel(u)
+        f = M * acc(u) + C * ud + K @ u + drag * c2 * h * np.abs(ud) * ud
+        if stretch:
+            slope = np.diff(np.concatenate(([0], u, [0]))) / h
+            T = EA / (2 * L) * h * np.sum(slope**2)
+            f = f - T * h * (D2 @ u)
+        return f
+
+    def J(u):
+        ud = vel(u)
+        A = K + np.diag(M * 4 / dt**2 + C * 2 / dt + drag * c2 * h * 4 / dt * np.abs(ud))
+        if stretch:
+            slope = np.diff(np.concatenate(([0], u, [0]))) / h
+            T = EA / (2 * L) * h * np.sum(slope**2)
+            g = D2 @ u
+            A = A - T * h * D2 + EA / L * h**2 * np.outer(g, g)
+        return A
+    return F, J, acc, vel
+
+
+def simulate(N, bc, amp, zeta=0.0, drag=0, stretch=False, T_end=2.0, steps=2000):
+    K, M, D2, h = matrices(N, bc)
+    vals, vecs = eigh(K, np.diag(M))
+    mode = vecs[:, 0] / np.abs(vecs[:, 0]).max()
+    mode *= np.sign(mode[len(mode) // 2])
+    C = 2 * zeta * np.sqrt(vals[0]) * M
+    w = amp * mode
+    v = np.zeros_like(w)
+    a = -(K @ w) / M
+    if stretch:
+        slope = np.diff(np.concatenate(([0], w, [0]))) / h
+        a = a + EA / (2 * L) * h * np.sum(slope**2) * h * (D2 @ w) / M
+    dt = T_end / steps
+    probe = -1 if bc == &quot;cantilever&quot; else len(w) // 2
+    out, its = [w[probe]], []
+    for _ in range(steps):
+        F, J, acc, vel = step_problem(K, M, D2, h, C, drag, stretch, w, v, a, dt)
+        u, it, _ = newton(F, w, tol=1e-9, J=J)
+        if it &lt; 0 and np.linalg.norm(F(u)) &gt; 1e-8:
+            raise RuntimeError(&quot;Newton failed&quot;)
+        its.append(it if it &gt; 0 else 1)
+        w, v, a = u, vel(u), acc(u)
+        out.append(w[probe])
+    return np.linspace(0, T_end, steps + 1), np.array(out), np.array(its)
+
+
+def peaks(t, y):
+    i = np.where((y[1:-1] &gt; y[:-2]) &amp; (y[1:-1] &gt;= y[2:]) &amp; (y[1:-1] &gt; 0))[0] + 1
+    return t[i], y[i]</code></pre><h2>Full console output</h2><pre><code>--- Natural frequencies (Hz), discrete versus exact
+cantilever N= 10  f1=   5.098  f2=  30.899   error on f1 = 8.36e-03
+cantilever N= 20  f1=   5.130  f2=  31.875   error on f1 = 2.11e-03
+cantilever N= 40  f1=   5.138  f2=  32.130   error on f1 = 5.24e-04
+cantilever exact   f1=   5.141  f2=  32.217
+    pinned N= 10  f1=  14.312  f2=  55.847   error on f1 = 8.20e-03
+    pinned N= 20  f1=  14.401  f2=  57.248   error on f1 = 2.05e-03
+    pinned N= 40  f1=  14.423  f2=  57.603   error on f1 = 5.14e-04
+    pinned exact   f1=  14.430  f2=  57.721
+--- Linear viscous damping zeta = 2 %, cantilever, tip released from 20 mm
+measured log decrement = 0.1257   theory 2*pi*z/sqrt(1-z^2) = 0.1257
+--- Quadratic air drag alone (no viscous term): the decrement depends on the amplitude
+release    20 mm: decrement at start = 0.0049, after 1.9 s = 0.0048,  Newton its/step = 2.0
+release   100 mm: decrement at start = 0.0237, after 1.9 s = 0.0203,  Newton its/step = 2.0
+--- Pinned-pinned beam with mid-plane stretching: hardening
+amplitude    1 mm (0.25 thickness): f =  15.375 Hz   f/f_linear = 1.068   Newton its/step = 2.0
+amplitude    4 mm (1.00 thickness): f =  25.700 Hz   f/f_linear = 1.785   Newton its/step = 2.0
+amplitude    8 mm (2.00 thickness): f =  44.737 Hz   f/f_linear = 3.107   Newton its/step = 2.0
+amplitude   12 mm (3.00 thickness): f =  65.070 Hz   f/f_linear = 4.519   Newton its/step = 2.0
+--- One time step: Newton versus gradient descent (pinned, stretching, N=20)
+dt=1e-03  Newton its=2   gradient its=-1
+dt=2e-04  Newton its=2   gradient its=190
+dt=5e-05  Newton its=2   gradient its=13
+--- Linear step (no drag, no stretching): Jacobi, Gauss-Seidel, SOR versus the time step
+   dt# unknowns   rho_J  rho_GS  omega*  Jacobi     GS    SOR   (iterations; -1 = no convergence)
+     0       19  1.5600  0.9007     nan      -1    191     -1
+     1       19  0.7321  0.2288   1.190      36     15     18
+     2       19  0.0788  0.0073   1.002       7      5      5
+     3       19  0.0033  0.0001   1.000       3      3      3
+dt# 0, 1, 2, 3 = 1e-3, 2e-4, 5e-5, 1e-5 s</code></pre><h2>What to remember</h2><ul><li>Linear theory is fine for small amplitudes only: a pinned beam bent by one thickness already vibrates 79 % faster.</li><li>Quadratic drag gives an amplitude-dependent decrement; do not fit it with a single damping ratio without saying at which amplitude.</li><li>In implicit dynamics the time step also controls how easy the algebraic system is.</li></ul><h2>Try it yourself</h2><ul><li>Release the cantilever from a tip load shape instead of the first mode and look at the higher modes.</li><li>Replace Newmark by implicit Euler and measure the artificial damping.</li></ul><p>The toolbox: https://medium.com/@M.janane_allah/numerical-methods-for-energy-and-mechanical-engineers-part-0-the-toolbox-9717d1d9ed4c</p></article></body></html>

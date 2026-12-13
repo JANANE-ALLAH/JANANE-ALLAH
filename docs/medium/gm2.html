@@ -1,0 +1,65 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Numerical Methods for Fluid and Structural Engineers — Part 2: A Wave That Turns Into a Shock</title></head><body><article><h1>Numerical Methods for Fluid and Structural Engineers — Part 2: A Wave That Turns Into a Shock</h1><p><em>Burgers' equation is the smallest model where convection and viscosity fight. Watch a smooth wave build a shock, and see what a coarse mesh invents.</em></p><h2>The engineering question</h2><p>A velocity disturbance travels in a fluid. Fast parts catch up with slow parts, the front steepens, and viscosity limits how sharp it can become. This is the mechanism behind weak shock waves and nonlinear acoustics.</p><h2>Physical and mathematical model</h2><pre><code>u_t + u u_x = nu u_xx ,   0 &lt; x &lt; 1 ,   u(0,t) = u(1,t) = 0 ,   u(x,0) = 0.8 sin(pi x)</code></pre><p>Without viscosity the shock would form at t = 1/(0.8 pi) = 0.398.</p><h2>Numerical model</h2><p>Centred differences with the conservative form (u²/2)_x and Crank-Nicolson in time. Each step is a tridiagonal nonlinear system.</p><h2>Results</h2><p><strong>Validation first.</strong> With convection switched off, the error against the exact solution at t = 0.5 goes from 2.0e-4 (N = 25) to 3.2e-6 (N = 200): second order.</p><p><strong>Steepening.</strong> The initial maximum slope is 2.51.</p><ul><li><strong>Viscosity = 0.1</strong> — Largest slope 3.01; Time 0.220</li><li><strong>Viscosity = 0.02</strong> — Largest slope 12.34; Time 0.670</li><li><strong>Viscosity = 0.01</strong> — Largest slope 27.56; Time 0.680</li><li><strong>Viscosity = 0.005</strong> — Largest slope 58.70; Time 0.655</li></ul><p>Halving the viscosity roughly doubles the slope: the shock thickness scales with nu.</p><p><strong>The coarse-mesh trap.</strong> At nu = 0.005, the cell Reynolds number U h / nu is 6.4 for N = 25, and the computed peak overshoots the reference by 0.105, with visible oscillations. At N = 100 (cell Reynolds 1.6) the overshoot is 0.002.</p><p><strong>Newton</strong> takes about 2 iterations per step, whatever the viscosity. <strong>Gradient descent</strong>, at the steep instant, needs 2 152 iterations for a step of 0.05, 155 for 0.01 and 26 for 0.002.</p><h2>Linear step: direct or iterative?</h2><p>For the pure diffusion step, with r = nu dt / h²:</p><ul><li><strong>r = 50</strong> — Jacobi 908; Gauss-Seidel 458; SOR 85</li><li><strong>r = 5</strong> — Jacobi 101; Gauss-Seidel 55; SOR 30</li><li><strong>r = 0.5</strong> — Jacobi 17; Gauss-Seidel 12; SOR 11</li></ul><p>The system is tridiagonal, so a direct solve is the natural choice in 1-D.</p><figure><img src="https://raw.githubusercontent.com/JANANE-ALLAH/JANANE-ALLAH/main/medium/images/gm02_fig.png"></figure><h2>The Python code</h2><p>The script imports a small toolbox (Newton-Raphson, gradient descent, Jacobi, Gauss-Seidel, SOR), presented with its code in Part 0 of my energy series (link at the end). Here is the model:</p><pre><code>&quot;&quot;&quot;Part 2 - A velocity wave that steepens into a viscous shock: Burgers&#x27; equation.&quot;&quot;&quot;
+import numpy as np
+from mntools import *
+
+U0 = 0.8          # amplitude of the initial wave u(x,0) = U0 sin(pi x), 0 &lt; x &lt; 1, u = 0 at both ends
+
+
+def operators(N):
+    h, n = 1.0 / N, N - 1
+    up, lo = np.diag(np.ones(n - 1), 1), np.diag(np.ones(n - 1), -1)
+    D1 = (up - lo) / (2 * h)
+    D2 = (up + lo - 2 * np.eye(n)) / h**2
+    return np.arange(1, N) * h, D1, D2
+
+
+def step(un, nu, dt, D1, D2, conv=1.0):
+    &quot;&quot;&quot;Residual and Jacobian of one Crank-Nicolson step (conservative form of u u_x).&quot;&quot;&quot;
+    old = un + dt / 2 * (nu * D2 @ un - conv * D1 @ (un**2 / 2))
+
+    def F(u):
+        return u - dt / 2 * (nu * D2 @ u - conv * D1 @ (u**2 / 2)) - old
+
+    def J(u):
+        return np.eye(len(u)) - dt / 2 * (nu * D2 - conv * D1 * u[None, :])
+    return F, J
+
+
+def march(N, nu, dt, T, conv=1.0, record=False):
+    x, D1, D2 = operators(N)
+    u = U0 * np.sin(np.pi * x)
+    its, slopes, t = [], [], 0.0
+    for _ in range(int(round(T / dt))):
+        F, J = step(u, nu, dt, D1, D2, conv)
+        u, it, _ = newton(F, u, tol=1e-9, J=J)
+        t += dt
+        its.append(it)
+        if record:
+            s = np.abs(np.diff(np.concatenate(([0], u, [0])))).max() * N
+            slopes.append((s, t))
+    return x, u, its, slopes</code></pre><h2>Full console output</h2><pre><code>--- Linear diffusion (convection switched off), nu = 0.05, t = 0.5: error against the exact solution
+N=  25 dt=0.0200  max error = 2.01e-04
+N=  50 dt=0.0100  max error = 5.04e-05
+N= 100 dt=0.0050  max error = 1.26e-05
+N= 200 dt=0.0025  max error = 3.15e-06
+--- Nonlinear: steepest slope and when it occurs (without viscosity the shock forms at t = 1/(pi U0) = 0.398)
+nu=0.1     max slope =    3.01 at t = 0.220   initial slope = 2.51   Newton its/step = 2.00
+nu=0.02    max slope =   12.34 at t = 0.670   initial slope = 2.51   Newton its/step = 2.00
+nu=0.01    max slope =   27.56 at t = 0.680   initial slope = 2.51   Newton its/step = 2.00
+nu=0.005   max slope =   58.70 at t = 0.655   initial slope = 2.51   Newton its/step = 2.03
+--- Mesh Reynolds number: nu = 0.005, t = 0.8
+N=  25  cell Reynolds U h/nu =  6.40   max error = 0.105   overshoot of the peak = +0.105
+N=  50  cell Reynolds U h/nu =  3.20   max error = 0.017   overshoot of the peak = +0.017
+N= 100  cell Reynolds U h/nu =  1.60   max error = 0.017   overshoot of the peak = +0.002
+N= 200  cell Reynolds U h/nu =  0.80   max error = 0.005   overshoot of the peak = +0.001
+N= 400  cell Reynolds U h/nu =  0.40   max error = 0.001   overshoot of the peak = +0.000
+--- One time step at the steepest instant: Newton versus gradient descent (N=100, nu=0.01)
+dt=0.05   Newton its=2   gradient its=2152
+dt=0.01   Newton its=2   gradient its=155
+dt=0.002  Newton its=2   gradient its=26
+--- Linear step: Jacobi, Gauss-Seidel, SOR (N = 100, nu = 0.05) for several time steps
+   dt# unknowns   rho_J  rho_GS  omega*  Jacobi     GS    SOR   (iterations; -1 = no convergence)
+     0       99  0.9799  0.9602   1.667     908    458     85
+     1       99  0.8329  0.6938   1.288     101     55     30
+     2       99  0.3332  0.1110   1.029      17     12     11
+dt# 0, 1, 2 = 0.1, 0.01, 0.001  (r = nu dt / h^2 = 50, 5, 0.5)</code></pre><h2>What to remember</h2><ul><li>Always check a nonlinear code on its linear limit, where the exact solution is known.</li><li>Keep the cell Reynolds number around 2 or below with centred differences.</li><li>Wiggles near a front are a mesh message, not physics.</li></ul><h2>Try it yourself</h2><ul><li>Replace the right boundary by a free outlet, u_x(1,t) = 0.</li><li>Try an upwind scheme and compare the shock thickness.</li></ul><p>The toolbox: https://medium.com/@M.janane_allah/numerical-methods-for-energy-and-mechanical-engineers-part-0-the-toolbox-9717d1d9ed4c</p></article></body></html>
