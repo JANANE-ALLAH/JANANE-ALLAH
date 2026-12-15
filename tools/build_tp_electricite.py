@@ -34,6 +34,12 @@ SIMULATIONS = [
  (3, "jeu-3", "sim-spheres.jpg", "Les sphères conductrices", "Chargez sous haute tension, mesurez ΔV en suivant le protocole et comparez à C = 4πε₀R.",
   ["Première sphère (2 cm)", "Le protocole", "La grande sphère (12 cm)", "Le condensateur sphérique", "Les causes d'erreur"]),
 ]
+# Outils des simulations au-dela des 5 missions (panneaux sous la paillasse), par numero de TP
+OUTILS = {
+ 1: "diagramme de Fresnel, signaux v et i, rendement selon la charge, calcul des incertitudes",
+ 2: "mode X-Y, curseurs, superposition de (L/R)·dU/dt, courbe de résonance (f₀, Δf, Q)",
+ 3: "tableau du manuel, champ et potentiel en fonction de r, droite C = f(R) pour retrouver ε₀",
+}
 MATERIEL = ["multimètres (voltmètre, ampèremètre)", "générateur de tension sinusoïdale et générateur de signaux", "oscilloscope",
             "transformateur démontable (N₁ = 500, N₂ = 1000 spires)", "bobine, boîte de condensateurs, résistances",
             "alimentation haute tension 10 kV et amplificateur de mesure", "sphères conductrices et hémisphères de Cavendish"]
@@ -93,11 +99,12 @@ def section_simulations():
     for n, ancre, image, titre, resume, etapes in SIMULATIONS:
         lien = SIMUL + "#" + ancre
         cartes.append('<td width="33%%" valign="top" align="center"><a href="%s"><img src="%s/%s/%s" width="100%%" alt="Simulation du TP%d : %s"></a><br/>'
-                      '<b>TP%d · %s</b><br/><sub>%s</sub><br/><br/><sub>%s</sub><br/><br/><a href="%s"><img src="%s" alt="Lancer la simulation"></a></td>'
-                      % (lien, D, IMG, image, n, titre, n, titre, resume, " · ".join("%d. %s" % (k + 1, e) for k, e in enumerate(etapes)), lien, bouton))
+                      '<b>TP%d · %s</b><br/><sub>%s</sub><br/><br/><sub>%s</sub><br/><br/><sub>🔬 <b>Pour aller plus loin :</b> %s.</sub><br/><br/><a href="%s"><img src="%s" alt="Lancer la simulation"></a></td>'
+                      % (lien, D, IMG, image, n, titre, n, titre, resume, " · ".join("%d. %s" % (k + 1, e) for k, e in enumerate(etapes)), OUTILS[n], lien, bouton))
     s = ["## 🧪 Simulations des trois manipulations\n",
          "Une paillasse virtuelle pour préparer chaque séance : multimètres, oscilloscope et amplificateur de charge sont calculés par un "
-         "modèle physique, avec un léger bruit de mesure comme sur de vrais appareils. Réglez, relevez vos mesures, remplissez les tableaux… "
+         "modèle physique. Les relevés du TP1 et les mesures du TP3 portent un léger bruit, comme sur de vrais appareils ; l'oscilloscope du TP2 "
+         "affiche les valeurs du modèle. Réglez, relevez vos mesures, remplissez les tableaux… "
          "puis venez manipuler en salle de TP.\n",
          "<table>\n<tr>\n" + "\n".join(cartes) + "\n</tr>\n</table>\n",
          "💻📱 Sur ordinateur ou sur téléphone, sans installation ni compte · ⭐ jusqu'à 3 étoiles par simulation, la progression reste dans "
